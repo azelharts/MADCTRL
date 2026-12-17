@@ -354,7 +354,7 @@ export function createAnimator(
       time += ms;
       const number = String(i + 1).padStart(2, '0');
       button.setAttribute('aria-label', 'Frame ' + number + ' ' + ms + 'ms');
-      button.style.flexBasis = Math.round(88 + (ms - 50) * .085) + 'px';
+      button.style.setProperty('--duration-width', Math.round((ms - 50) * .085) + 'px');
       button.setAttribute('aria-pressed', 'false');
       const mini = document.createElement('canvas');
       thumbnail(keys, mini, composite(i));
@@ -600,12 +600,7 @@ export function createAnimator(
       ? (interactive(project) ? 'Type or tap a key to test the whole project. Esc returns to editing.' : 'Try the main loop. Add a key track or a typing preset for reactive lighting.')
       : picking ? 'Press or click a trigger key. Esc cancels.'
       : gradientAnchor ? 'Start at ' + keyName(gradientAnchor.slot) + '. Choose the end key or press Esc to cancel.'
-      : (count ? count + ' selected · ' : '') + ({
-      gradient: 'Drag across keys or tap two endpoints. Apply gradient fills left to right.',
-      select: 'Click or drag to select keys. Switch to Brush or Gradient to paint.',
-      brush: 'Drag to paint or use arrow keys and Space.',
-      erase: 'Drag to erase. Lower layers show through.',
-    })[tool];
+      : count ? count + (count === 1 ? ' key selected' : ' keys selected') : '';
     overlay.style.setProperty('--brush', tool === 'erase' ? '#ffffff' : brush);
     reactions.syncTriggers();
   }
@@ -847,7 +842,7 @@ export function createAnimator(
       return;
     }
     if (e.ctrlKey || e.metaKey) {
-      if (key === 'd' && !e.shiftKey && !(e.target as HTMLElement).closest('a,[role=combobox]')) {
+      if (key === 'd' && !e.shiftKey && !(e.target as HTMLElement).closest('a:not([role=tab]),[role=combobox]')) {
         e.preventDefault();
         if (!e.repeat) {
           const copy = el('copyFrame');

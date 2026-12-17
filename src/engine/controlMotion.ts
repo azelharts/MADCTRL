@@ -56,12 +56,15 @@ export function updateRangeFill(input: HTMLInputElement, direct = false) {
   if (direct || slider.position === target || !motionEnabled() ||
       !input.closest('.adjustments, .timing-tools') || !input.clientWidth) return finish();
   const travel = input.clientWidth - 10;
+  const paint = () => {
+    input.style.setProperty('--fill', (slider.position * 100).toFixed(2) + '%');
+    input.style.setProperty('--thumb-offset', (slider.position - target) * travel + 'px');
+  };
+  // The native thumb already moved when the value changed. Offset it before the next paint.
+  paint();
   gsap.to(slider, {
-    position: target, duration: .36, ease: 'power3.out',
-    onUpdate() {
-      input.style.setProperty('--fill', (slider.position * 100).toFixed(2) + '%');
-      input.style.setProperty('--thumb-offset', (slider.position - target) * travel + 'px');
-    },
+    position: target, duration: .36, ease: 'power2.inOut',
+    onUpdate: paint,
     onComplete: finish,
   });
 }

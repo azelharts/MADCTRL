@@ -2,7 +2,7 @@
 
 The keyboard is the primary work surface. Use a continuous deck between the sidebar and library, a dark physical keyboard in both themes and orange for actions and state. Reserve multicolour graphics for real palette and LED data.
 
-Keep the title, dot field and keyboard in the same position across Style library, Animator and Saved presets. Place the editing tools and their hints below the keyboard so picking a trigger, changing tools and testing a project preserve the canvas position.
+Keep the title, dot field and keyboard in the same position across Style library, Animator and Saved presets. Keep the editing tools beside the timeline on desktop and below the keyboard on narrow screens. Tool changes preserve the canvas position.
 
 ## Brand
 
@@ -15,7 +15,7 @@ Keep the title, dot field and keyboard in the same position across Style library
 
 ### GitHub README
 
-Use the sidebar switch illustration and orange dot field for the wide MADCTRL banner. Record the studio preview at 1920×1080 in preview mode. Keep still frames for both themes in `docs/images/` for readers who prefer reduced motion.
+Use the sidebar switch illustration and orange dot field for the wide MADCTRL banner. Record the style library and Animator as 1920×1080 GIFs in preview mode. Keep still frames in `docs/images/` for reduced motion.
 
 ### Voice
 
@@ -63,7 +63,7 @@ Typography:
 ## Motion
 
 - Place the connection prompt below the keyboard so a disconnected board leaves the preview and timeline usable. Show the model and its preview-only limitation together. Put unsent changes beside Run in background and confirm desktop playback with a dismissible notification once the daemon reports it is running.
-- Animator opens in Select. Pair icons with tool names, keep the current action next to the keyboard and show the trigger separately from selected keys. Use Brush to paint, Gradient to drag or pick endpoints, and Eraser to clear. Frame widths reflect duration and labels show milliseconds.
+- Animator opens in Select. On desktop, align tool icons vertically to the left of the timeline. Show names and instructions after 380 ms of hover or immediately on keyboard focus. Escape dismisses the tooltip. Show labels on narrow screens. Reserve the status line for selections, triggers, gradient endpoints and test mode. Use Brush to paint, Gradient to drag or pick endpoints, and Eraser to clear. Frame widths reflect duration and labels show milliseconds.
 - Keep Main loop, per-key tracks and the optional Typing preset distinct. Show the remaining frame budget for the current timeline. Test keys plays all tracks with destructive actions disabled. In edit mode, Delete and Backspace act on the focused layer or frame group. Background trigger is a shared lighting preference.
 
 - Slide the sidebar selection over 380ms. Keep the keyboard in place. Reserve scrollbar space and a fixed title area. Stagger changed controls by 28ms over a 320ms reveal. Blend displayed key and dot intensity for 300ms on a style change. A paused preview uses a straight line and the word Paused.
@@ -76,6 +76,6 @@ Typography:
 
 ## Animator layouts
 
-Keep the canvas size and position consistent across the three lighting tabs at standard desktop and tablet sizes. Limit its width on short screens to keep the controls within reach. The timeline adapts to the space below the toolbar. The inspector scrolls independently. On narrow screens, use Timeline and Project settings to share the space below the keyboard. Keep Save preset available in both views. Allow the active panel to scroll when zoom or extra messages reduce the available space.
+Keep the canvas size and position consistent across the three lighting tabs at standard desktop and tablet sizes. Limit its width on short screens to keep the controls within reach. The timeline adapts to the space beside the toolbar and uses narrower frame cards below 760px of available width. The inspector scrolls independently. On narrow screens, use Timeline and Project settings to share the space below the keyboard. Keep Save preset available in both views. Allow the active panel to scroll when zoom or extra messages reduce the available space.
 
 Use the running app and the screenshots in `docs/images/` to verify both themes. Update the screenshots when the studio changes.

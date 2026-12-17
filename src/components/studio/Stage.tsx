@@ -1,4 +1,4 @@
-import { EditorTools } from './EditorTools';
+import { EditorStatus } from './EditorTools';
 
 const actions = [
   ['prevStyle', 'Previous style', 'M5 5v14M19 5L9 12l10 7z'],
@@ -40,7 +40,7 @@ export default function Stage() {
           <div id="paintKeys" className="hidden" role="group" aria-label="Keyboard editor" />
         </div>
       </div>
-      <EditorTools />
+      <EditorStatus />
       <div id="devicePrompt" className="device-prompt">
         <svg className="plug-drawing" width="44" height="36" viewBox="0 0 44 36" stroke="currentColor" strokeWidth="1.65" fill="none" aria-hidden="true">
           <path d="M0 24h7l5-5h6l5 5v4l-5 5h-6l-5-5H0m19-8 4-4 4 4-4 4M44 8h-5l-4-4h-6l-4 4v4l5 5h5l4-4h5" />

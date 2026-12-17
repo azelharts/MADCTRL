@@ -1,5 +1,5 @@
 import Timeline, { EditorPaneSwitch } from './Timeline';
-import { DepthControl } from './EditorTools';
+import { DepthControl, EditorTools } from './EditorTools';
 import Stage from './Stage.tsx';
 
 const sections = [
@@ -14,7 +14,10 @@ export default function LeftColumn() {
 <div className="desk-left">
   <Stage />
   <EditorPaneSwitch />
-  <Timeline />
+  <div className="animation-bench">
+    <EditorTools />
+    <Timeline />
+  </div>
   <div className="adjustments">
     <div className="adjustment-nav" role="group" aria-label="Adjustments">
       {sections.map(([id, name]) => (
