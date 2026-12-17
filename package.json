@@ -1,0 +1,37 @@
+{
+  "name": "madctrl",
+  "private": true,
+  "version": "0.1.0",
+  "type": "module",
+  "scripts": {
+    "dev": "vite",
+    "build": "tsc --noEmit && vite build",
+    "preview": "vite preview",
+    "typecheck": "tsc --noEmit && tsc -p tsconfig.qa.json",
+    "test": "node --import tsx --test \"tests/unit/*.test.ts\"",
+    "test:daemon": "python -m unittest discover -s tests/python -v",
+    "package:daemon": "python scripts/package_daemon.py",
+    "test:e2e": "playwright test",
+    "verify": "npm run typecheck && npm test && npm run test:daemon && npm run build && npm run test:e2e"
+  },
+  "dependencies": {
+    "@tailwindcss/vite": "^4.3.5",
+    "fflate": "^0.8.4",
+    "gsap": "^3.15.1",
+    "react": "^19.1.0",
+    "react-dom": "^19.1.0",
+    "tailwindcss": "^4.3.5"
+  },
+  "devDependencies": {
+    "@axe-core/playwright": "^4.14.1",
+    "@playwright/test": "^1.66.0",
+    "@types/node": "^24.19.5",
+    "@types/react": "^19.3.4",
+    "@types/react-dom": "^19.3.0",
+    "@types/w3c-web-hid": "^1.0.7",
+    "@vitejs/plugin-react": "^4.4.1",
+    "tsx": "^4.23.16",
+    "typescript": "^7.0.2",
+    "vite": "^6.3.5"
+  }
+}

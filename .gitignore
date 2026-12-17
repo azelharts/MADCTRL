@@ -1,0 +1,28 @@
+# Dependencies / builds
+node_modules/
+dist/
+__pycache__/
+*.py[cod]
+
+# Local tooling
+.env
+.env.*
+.vscode/
+.idea/
+.DS_Store
+Thumbs.db
+
+# Logs
+*.log
+
+# Browser QA
+playwright-report/
+test-results/
+
+# Vite cache
+.vite/
+
+# Cloudflare local state
+.wrangler/
+.dev.vars
+.dev.vars.*

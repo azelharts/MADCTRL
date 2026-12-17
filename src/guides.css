@@ -1,0 +1,140 @@
+/* The scroll container and the ASCII watermark remain untransformed. */
+.subpage-view {
+  scrollbar-gutter: stable;
+  padding: 0 var(--gutter) 32px;
+  scrollbar-width: thin;
+  scrollbar-color: var(--rule-strong) transparent;
+}
+.subpage-doc, .subpage-topbar {
+  max-width: 1050px;
+  margin-inline: auto;
+  padding-right: 0;
+}
+.subpage-topbar {
+  padding-block: 14px;
+  position: sticky;
+  top: 0;
+  background: var(--bg);
+  margin-bottom: 0;
+}
+.subpage-nav {
+  border-radius: 8px;
+  background: var(--panel);
+  border: 1px solid var(--rule);
+  padding: 3px;
+  gap: 1px;
+}
+.subpage-tab {
+  border: 0;
+  border-radius: 5px;
+  font: 500 14px var(--sans);
+  text-transform: none;
+  letter-spacing: 0;
+  color: var(--muted);
+}
+.subpage-tab:hover, .subpage-tab.active { background: var(--nav-fill); color: var(--fg); }
+#btnBackStudio { font-size: 14px; padding-inline: 8px; height: 34px; }
+.subpage-doc .doc-hero {
+  display: grid;
+  align-items: center;
+  grid-template-columns: minmax(0, 1.6fr) minmax(180px, 1fr);
+  gap: 32px;
+  padding: 38px 0;
+  margin: 0;
+  border-bottom: 1px solid var(--rule);
+}
+.subpage-doc .doc-hero .micro, .lost-route .micro { color: var(--hot); }
+.subpage-doc .doc-hero h1, .notfound-title {
+  font: 600 clamp(36px, 4.3vw, 68px)/1 var(--sans);
+  letter-spacing: -.04em;
+  margin: 14px 0 20px;
+  text-wrap: balance;
+}
+.subpage-doc .doc-hero p, .notfound-sub { font-size: 18px; line-height: 1.5; max-width: 49ch; color: var(--fg-2); }
+.guide-drawing {
+  width: 100%;
+  color: var(--fg-2);
+  max-height: 215px;
+  background: radial-gradient(var(--grid-point) 1px, transparent 1px) center / 12px 12px;
+}
+.diagram-accent { fill: var(--action); stroke: var(--action); }
+.guide-drawing rect { transition: fill .32s var(--ease-out); }
+.guide-drawing rect:hover { fill: var(--action); }
+.subpage-doc .doc-section { margin: 0; padding: 32px 0; border: 0; }
+.subpage-doc .doc-section + .doc-section { border-top: 1px solid var(--rule); }
+#subpage-setup { counter-reset: step; }
+#subpage-setup .doc-section { padding-left: clamp(52px, 6vw, 90px); counter-increment: step; }
+#subpage-setup .doc-section > h2::before {
+  content: counter(step, decimal-leading-zero);
+  position: absolute;
+  left: 0;
+  margin-top: .3em;
+  color: var(--hot);
+  font: 500 15px var(--mono);
+}
+.subpage-doc .doc-section > h2 {
+  margin: 0 0 18px;
+  font: 600 clamp(22px, 2vw, 29px)/1.2 var(--sans);
+  letter-spacing: -.025em;
+}
+.subpage-doc :is(p, li) { max-width: 72ch; color: var(--fg-2); overflow-wrap: anywhere; }
+.subpage-doc .doc-grid { display: grid; grid-template-columns: repeat(2, minmax(0, 1fr)); gap: 28px; }
+.subpage-doc p + .doc-grid { margin-top: 22px; }
+.subpage-doc .doc-card { padding: 0; border: 0; background: transparent; }
+.subpage-doc .doc-card :is(h2,h3) { margin: 0 0 8px; font: 600 18px/1.25 var(--sans); color: var(--fg); }
+#subpage-privacy .doc-grid { grid-template-columns: 1fr; gap: 0; }
+#subpage-privacy .doc-section { padding-top: 0; }
+#subpage-privacy .doc-card { display: grid; grid-template-columns: minmax(160px, 1fr) 2fr; gap: 24px; padding: 28px 0; }
+#subpage-privacy .doc-card + .doc-card { border-top: 1px solid var(--rule); }
+.subpage-doc .doc-faq details { background: none; padding: 16px 0; border: 0; border-top: 1px solid var(--rule); margin: 0; }
+.subpage-doc .doc-faq summary { font: 500 17px/1.4 var(--sans); color: var(--fg); }
+.subpage-doc .doc-faq summary::marker { color: var(--hot); }
+.subpage-doc .doc-faq details[open] summary { margin-bottom: 12px; }
+.subpage-doc .doc-ascii { opacity: .15; }
+.doc-ascii::before { content: attr(data-glyphs); white-space: pre; }
+.subpage-doc a:hover, .subpage-doc .link-btn:hover { color: var(--fg); }
+
+.notfound-page { background: var(--bg); min-height: 100svh; }
+.notfound-page .masthead-inner { padding-inline: var(--gutter); }
+.notfound-page .brand-home { color: var(--fg); text-decoration: none; }
+.notfound-page .brand-word { display: inline; }
+.notfound-main {
+  flex: 1;
+  display: grid;
+  grid-template-columns: 1fr 1fr;
+  width: min(100%, 1120px);
+  padding: var(--gutter);
+  align-items: center;
+  gap: clamp(24px, 6vw, 88px);
+  text-align: left;
+}
+.notfound-ascii {
+  text-shadow: none;
+  font: 500 clamp(10px, 1.28vw, 17px)/.9 var(--mono);
+  color: var(--hot);
+  background: radial-gradient(var(--grid-point) 1px, transparent 1px) center / 14px 14px;
+  margin: 0;
+  padding-block: 60px;
+  text-align: center;
+  width: 100%;
+}
+.lost-route { min-width: 0; overflow-wrap: anywhere; }
+.notfound-sub { margin: 0 0 24px; }
+.notfound-sub code { font: 500 15px var(--mono); color: var(--fg); }
+.lost-route .btn { display: inline-flex; align-items: center; text-decoration: none; padding-inline: 18px; height: 42px; }
+@media (max-width: 760px) {
+  .subpage-doc .doc-hero { grid-template-columns: 1fr; padding: 24px 0; gap: 16px; }
+  .guide-drawing { height: 132px; }
+  .subpage-doc .doc-grid, #subpage-privacy .doc-card { grid-template-columns: minmax(0, 1fr); gap: 14px; }
+  #subpage-privacy .doc-card { gap: 0; padding: 22px 0; }
+  #subpage-setup .doc-section { padding: 24px 0; }
+  #subpage-setup .doc-section > h2::before { position: static; margin-right: 12px; }
+  .subpage-doc .doc-hero p { font-size: 16px; }
+  .subpage-tab, #btnBackStudio { font-size: 13px; padding-inline: 7px; }
+  .subpage-topbar { padding-block: 10px; }
+  .notfound-main { grid-template-columns: 1fr; align-content: center; text-align: center; }
+  .notfound-ascii { font-size: clamp(9px, 3vw, 14px); padding-block: 24px; }
+}
+@media (max-width: 355px) {
+  .subpage-topbar { justify-content: center; }
+}
