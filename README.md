@@ -9,6 +9,7 @@
   <a href="#keyboard-support">Keyboard support</a> &nbsp;·&nbsp;
   <a href="#animator">Animator</a> &nbsp;·&nbsp;
   <a href="#windows-playback">Windows playback</a> &nbsp;·&nbsp;
+  <a href="CHANGELOG.md">Release notes</a> &nbsp;·&nbsp;
   <a href="CONTRIBUTING.md">Contribute</a>
 </p>
 
@@ -50,7 +51,7 @@ MADCTRL only writes lighting data. It leaves firmware, key mappings and actuatio
 
 ## Animator
 
-The keyboard and timeline share one screen. On a phone or tablet, use **Project settings** for templates, tracks, colours and file tools. Switch back to **Timeline** to arrange frames. You can reach **Save preset** from either panel.
+Hover over a tool to the left of the timeline or focus it with the keyboard to see what it does. Press `Esc` to dismiss the tip. On small screens, the tools sit below the keyboard. Switch between **Timeline** and **Project settings** to arrange frames or change colours, tracks and templates.
 
 Start with one of six templates, scrolling text or a local GIF. The editor samples a GIF into up to 96 frames. **Remove GIF** restores your previous draft.
 
@@ -61,7 +62,10 @@ Keep files within 32 MB, 96 seconds and 480 source frames. The importer accepts 
 
 </details>
 
-[![Neon tide in Animator with the brush, gradient, layer controls and frame timeline visible.](docs/images/animator.png)](docs/images/animator.png)
+<picture>
+  <source media="(prefers-reduced-motion: reduce)" srcset="docs/images/animator.png">
+  <img src="docs/images/animator.gif" width="100%" alt="The Neon tide loop plays across 68 keys while the timeline highlights each of its 16 frames. Editing tools sit to the left.">
+</picture>
 
 - **Build a loop.** Paint up to four layers across 96 frames. Select frames and set **Duration** above the ruler. Drag the ruler to seek or drag the frames to reorder them. **Pan** becomes available when the timeline overflows.
 - **Make a key react.** Choose **+ Key track**, press a trigger key, then paint its response. Each track plays once per press. Key tracks share an additional 96 frames.
@@ -104,6 +108,8 @@ npm run dev
 Open [the local studio](http://127.0.0.1:5173/) in desktop Chrome or Edge. Use the address Vite prints if it chooses another port. Local projects and USB permissions belong to each site. Use **Export JSON** to move a loop between them.
 
 Run `npm run build` to produce the static site in `dist/`. For browser QA, install the [test prerequisites](docs/RELEASE.md#reproduce-the-checks) and run `npm run verify`.
+
+Open a [pull request against staging](CONTRIBUTING.md#pull-request-checklist). The maintainer promotes verified changes to `main` and publishes [releases](https://github.com/azelharts/MADCTRL/releases) to deploy the studio.
 
 [Architecture](docs/ARCHITECTURE.md) · [Design system](docs/DESIGN_SYSTEM.md) · [Roadmap](docs/ROADMAP.md) · [Release checks](docs/RELEASE.md) · [Code of conduct](CODE_OF_CONDUCT.md)
 

@@ -45,8 +45,7 @@ is officially representing the community in public spaces.
 ## Enforcement
 
 Instances of abusive, harassing, or otherwise unacceptable behavior may be
-reported to the maintainer via [Ko-fi](https://ko-fi.com/azelharts) or through a
-private GitHub report. All complaints will be reviewed and investigated promptly
+reported to the maintainer in a private message via [Ko-fi](https://ko-fi.com/azelharts). All complaints will be reviewed and investigated promptly
 and fairly.
 
 ## Attribution
