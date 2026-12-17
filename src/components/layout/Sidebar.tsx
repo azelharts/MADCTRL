@@ -25,16 +25,16 @@ export default function Sidebar() {
   <div className="rail-block">
     <div className="micro">Lighting modes</div>
     <nav className="tabs" role="tablist" aria-label="Lighting modes" aria-orientation="vertical" data-tour="modes">
-      <button className="tab active" data-tab="styles" role="tab"><NavigationIcon name="styles" />Style library<span className="tab-count">346</span></button>
-      <button className="tab" data-tab="animator" role="tab"><NavigationIcon name="animator" />Animator</button>
+      <a href="/" className="tab active" data-tab="styles" role="tab"><NavigationIcon name="styles" />Style library<span className="tab-count">346</span></a>
+      <a href="/animator/" className="tab" data-tab="animator" role="tab"><NavigationIcon name="animator" />Animator</a>
       <button className="tab" data-tab="saved" role="tab"><NavigationIcon name="saved" />Saved presets<span className="tab-count" id="savedCount">0</span></button>
     </nav>
   </div>
   <div className="rail-block rail-guides">
     <div className="micro">Guides</div>
     <nav className="tabs" aria-label="Guides">
-      <button className="tab" type="button" data-subpage="setup"><NavigationIcon name="setup" />Setup guide</button>
-      <button className="tab" type="button" data-subpage="privacy"><NavigationIcon name="privacy" />Privacy policy</button>
+      <a className="tab" href="/setup/" data-subpage="setup"><NavigationIcon name="setup" />Setup guide</a>
+      <a className="tab" href="/privacy/" data-subpage="privacy"><NavigationIcon name="privacy" />Privacy policy</a>
     </nav>
   </div>
   <SwitchDiagram />

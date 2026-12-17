@@ -10,7 +10,7 @@ import { clamp, clamp255, hexToRgb, rgbToHex, hsvToRgb, hash01, mixRgb, rgbToHsv
 import { KEYS, SNAKE_MAPS, KEY_BY_SLOT, CODE_TO_SLOT, SNAKE_PATHS } from './keyGeometry';
 import { PALETTE_DEFAULTS, STYLE_VARIANTS, STYLE_FAMILIES, CURATED_ANIMS, REACTIVE_STYLES,
   LIBRARY, LIBRARY_BY_ID, LIBRARY_COUNTS, padPaletteToSix } from './styleLibrary';
-import { readRoute, visit } from '../routes';
+import { pageInfo, readRoute, visit } from '../routes';
 import { createSavedLibrary, MAX_PRESETS, readLibrary, storeLibrary, type Snapshot } from './savedLibrary';
 import { LEGACY_EFFECTS, PREFS_KEY, finite, isRecord, normalizePaletteColors, readOverrides,
   readPalettes, readPresets, readStoredPrefs } from './preferences';
@@ -610,7 +610,7 @@ export function initMadctrlEngine() {
     state.boardName = '';
     state.writesAllowed = false;
     if (typeof document !== 'undefined')
-      document.title = 'MADCTRL — MADLIONS Keyboard Lighting Driver';
+      document.title = pageInfo[readRoute() ?? 'styles'].title;
     state.protocolVersion = null;
     for (const p of state.pending) {
       clearTimeout(p.timer);
@@ -5449,8 +5449,17 @@ self.onmessage = function (e) {
     );
     tabButtons.forEach((tab, idx) => {
       tab.setAttribute('role', 'tab');
-      tab.addEventListener('click', () => activateTab(tab));
+      tab.addEventListener('click', (event) => {
+        if (tab instanceof HTMLAnchorElement && (event.ctrlKey || event.metaKey || event.shiftKey || event.altKey)) return;
+        event.preventDefault();
+        activateTab(tab);
+      });
       tab.addEventListener('keydown', (e) => {
+        if (e.key === ' ' && tab instanceof HTMLAnchorElement) {
+          e.preventDefault();
+          activateTab(tab);
+          return;
+        }
         let next = null;
         if (e.key === 'ArrowDown' || e.key === 'ArrowRight')
           next = tabButtons[(idx + 1) % tabButtons.length];
@@ -5692,7 +5701,7 @@ self.onmessage = function (e) {
       });
     document.addEventListener('click', (e) => {
       const el = e.target instanceof Element ? e.target.closest<HTMLElement>('[data-subpage]') : null;
-      if (!el) return;
+      if (!el || (el instanceof HTMLAnchorElement && (e.ctrlKey || e.metaKey || e.shiftKey || e.altKey))) return;
       e.preventDefault();
       const target = el.dataset.subpage;
       if (target === 'studio') {
@@ -5956,8 +5965,8 @@ self.onmessage = function (e) {
       if (e.code && !e.repeat) travel.press(e.code);
       const slot = CODE_TO_SLOT[e.code];
       if (state.activeTab === 'animator' && !showLiveOutput()) return animator.keydown(e, slot);
-      if (e.defaultPrevented || !showLiveOutput() || !(e.target instanceof Element) || e.target?.closest?.('a,[role=listbox],[role=combobox]') ||
-          (e.target?.closest?.('button,summary') && ['Space', 'Enter'].includes(e.code))) return;
+      if (e.defaultPrevented || !showLiveOutput() || !(e.target instanceof Element) || e.target?.closest?.('a:not([role=tab]),[role=listbox],[role=combobox]') ||
+          (e.target?.closest?.('button,summary,[role=tab]') && ['Space', 'Enter'].includes(e.code))) return;
       const key = KEY_BY_SLOT.get(slot);
       if (!key) return;
       const local = isLocalStyle() && !localPaused && currentSelectedEntry()?.kind === 'reactive';

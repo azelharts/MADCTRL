@@ -104,6 +104,8 @@ Animator loop files may carry a `reaction` object alongside the original frames 
 
 `src/routes.ts` recognises `/styles`, `/animator`, `/saved`, `/setup` and `/privacy`. The root opens Style library. The compatibility entry `/presets` replaces itself with `/styles` while retaining query and fragment. History navigation keeps one engine and canvas mounted. Adjustment links use `#palette`, `#device` or `#calibration`. Vite emits a static HTML entry for each route and the recovery document `404.html`. Unknown paths render `NotFound.tsx`.
 
+The build uses `pageInfo` to generate per-route descriptions, canonical URLs, an HTML introduction and crawlable links. The sitemap lists the root, Animator, setup and privacy pages. Style aliases point to the root. Saved presets and 404 responses use `noindex`. Navigation updates metadata in place. The release workflow builds for the production origin and deploys the verified tag to Cloudflare Pages.
+
 ## LED colour balance
 
 MAD68 LEDs are not colour-balanced from the factory, so the driver applies a default wire-output channel gain of `r=1.0, g=0.60, b=0.70` (OpenMAD documents the expected range as roughly 1.0/0.6/0.7; its eye-tuned 0.23/0.27 turned white pink on V2 Ultra boards) before sending frames. Both the browser engine and `background/mad68d.py` use the same defaults; prefs/config carry `gainsVersion: 3` and legacy neutral `{1,1,1}` and the old `{1,0.23,0.27}` prefs/configs are migrated once to the balanced defaults while explicit calibrated values are preserved.

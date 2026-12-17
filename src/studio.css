@@ -103,7 +103,15 @@ input::placeholder { color: var(--muted); opacity: 1; }
 /* A single rail and two continuous work surfaces. */
 .frame { grid-template-columns: var(--rail-width) minmax(0, 1fr); }
 .rail { padding: 28px 14px 18px; gap: 30px; }
-.rail .tab { min-height: 43px; gap: 10px; padding: 10px; border-radius: 6px; }
+.studio-intro { max-width: 640px; margin: 12vh auto; padding: 24px; font: 400 18px/1.5 var(--sans); }
+.studio-intro h1 { font: 700 30px/1.15 var(--sans); margin-bottom: 12px; }
+.studio-intro nav { margin-top: 16px; color: var(--hot); }
+/* Avoid flashing the fallback while the studio starts on fast connections. */
+@media (scripting: enabled) {
+  .studio-intro { animation: show-intro 0s .6s backwards; }
+  @keyframes show-intro { from { visibility: hidden; } }
+}
+.rail .tab { text-decoration: none; min-height: 43px; gap: 10px; padding: 10px; border-radius: 6px; }
 .rail .tab svg { color: var(--muted); }
 .rail .tab.active svg { color: var(--hot); }
 .rail .tabs { margin-top: 10px; }

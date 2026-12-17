@@ -4,7 +4,27 @@ import { join } from 'node:path';
 import { strToU8, unzipSync, zipSync } from 'fflate';
 import react from '@vitejs/plugin-react';
 import tailwindcss from '@tailwindcss/vite';
-import { pages } from './src/routes';
+import { pageInfo, pages, type Page } from './src/routes';
+
+function renderPage(template: string, origin: string, page: Page) {
+  const { title, description, path } = pageInfo[page];
+  const canonical = origin + path;
+  const head = [
+    `<title>${title}</title>`,
+    `<meta name="description" content="${description}">`,
+    `<meta name="robots" content="${page === 'saved' ? 'noindex' : 'index'}, follow">`,
+    `<link rel="canonical" href="${canonical}">`,
+    `<meta property="og:title" content="${title}">`,
+    `<meta property="og:description" content="${description}">`,
+    `<meta property="og:image" content="${origin}/assets/og-image.png">`,
+    `<meta property="og:url" content="${canonical}">`,
+  ].join('\n  ');
+  const intro = `<div id="root"><main class="studio-intro"><h1>${title}</h1><p>${description}</p>
+    <noscript>Enable JavaScript to use the lighting controls.</noscript>
+    <nav><a href="/">Style library</a> · <a href="/animator/">Animator</a> · <a href="/setup/">Setup guide</a> · <a href="/privacy/">Privacy policy</a></nav>
+  </main></div>`;
+  return template.replace('<title>MADCTRL</title>', head).replace('<div id="root"></div>', intro);
+}
 
 const policy = [
   "default-src 'self'", "script-src 'self'", "style-src 'self' 'unsafe-inline'",
@@ -58,9 +78,21 @@ export default defineConfig(({ mode }) => {
       generateBundle(_, bundle) {
         const html = bundle['index.html'];
         if (html?.type !== 'asset') this.error('Missing studio HTML');
-        for (const route of [...Object.keys(pages), 'presets']) {
-          this.emitFile({ type: 'asset', fileName: route + '/index.html', source: html.source });
+        const origin = url?.origin ?? 'https://madctrl.pages.dev';
+        const template = String(html.source);
+        html.source = renderPage(template, origin, 'styles');
+        for (const route of Object.keys(pages) as Page[]) {
+          this.emitFile({ type: 'asset', fileName: route + '/index.html', source: renderPage(template, origin, route) });
         }
+        this.emitFile({ type: 'asset', fileName: 'presets/index.html', source: html.source });
+        const urls = (Object.keys(pages) as Page[]).filter(page => page !== 'saved')
+          .map(page => `  <url><loc>${origin}${pageInfo[page].path}</loc></url>`);
+        this.emitFile({ type: 'asset', fileName: 'sitemap.xml', source: [
+          '<?xml version="1.0" encoding="UTF-8"?>',
+          '<urlset xmlns="http://www.sitemaps.org/schemas/sitemap/0.9">', ...urls, '</urlset>', '',
+        ].join('\n') });
+        this.emitFile({ type: 'asset', fileName: 'robots.txt',
+          source: `User-agent: *\nAllow: /\nSitemap: ${origin}/sitemap.xml\n` });
       },
     }],
     server: { host: '127.0.0.1', port: 5173 },
