@@ -81,7 +81,7 @@ Before merge:
 
 - Conventional Commits only (`feat`, `fix`, `docs`, `refactor`, `test`, `chore`, `build`, `ci`).
 - Update `docs/` when architecture, tokens or workflows change.
-- Tag releases with semver (`v1.0.0`).
+- Contributions target `staging`. Promote the verified revision to `main` as the owner. Review the automatically prepared draft and publish a stable semantic version to deploy. Follow [Release checks](RELEASE.md).
 
 ## 8. Reuse on future projects
 

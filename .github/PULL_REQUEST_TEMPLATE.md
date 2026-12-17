@@ -1,3 +1,5 @@
+<!-- Target staging. The maintainer promotes staging to main. -->
+
 ## Summary
 
 What does this pull request change and why?

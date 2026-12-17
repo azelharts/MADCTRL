@@ -43,6 +43,8 @@ and include both updated archives. Run `npm run build` for a static build in
 
 ## Pull request checklist
 
+Fork the repository and branch from `staging`. Choose `azelharts/MADCTRL:staging` as the base of your pull request. Resolve review threads and wait for the web and Windows checks. Only the maintainer promotes changes from `staging` to `main`.
+
 - [ ] The change is focused and described clearly.
 - [ ] `npm run verify` passes using the [local QA setup](docs/RELEASE.md), and `python -m py_compile background/mad68d.py background/render.py` passes.
 - [ ] Verify affected flows with no console errors. Include device and browser details for hardware changes.

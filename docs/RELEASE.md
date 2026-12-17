@@ -32,29 +32,33 @@ The GitHub Actions workflow checks JavaScript and Python syntax, audits producti
 4. Inspect the ZIP from both the header button and the direct link under `dist/background/`. With a configured origin, both include `studio-url.txt`. Without a domain, downloads through the studio button use the page origin. Direct ZIPs without this file are for local development. Keep the file beside the launcher when extracting.
 5. Archive the complete verified build and its matching download before changing a live site. Record the revision, package checksum, browser versions, board model and QA result in the release notes. Do not include device serials or user drafts.
 
+## Promotion and release notes
+
+1. Contributors target `staging` with a pull request. Resolve review conversations and pass `verify` and `windows-daemon` on the current base. The owner can bypass the staging PR gate. Neither branch allows deletion or force pushes.
+2. Review the diff from `main` to `staging`. The owner can fast-forward `main` to the verified staging revision or merge a promotion PR from this repository's `staging`. Only the owner can update `main`. After a direct fix on `main`, bring that fix back into `staging` before the next promotion.
+3. After both jobs pass on `main`, the draft job generates GitHub notes and lists the latest 30 commits. It uses the package version or increments the patch of the last stable release when the package version has not advanced. For a larger version change, bump the package and lockfile together before promotion.
+4. Review [the release draft](https://github.com/azelharts/MADCTRL/releases). Add highlights above the generated marker. A new verified push refreshes the draft for that version and keeps those edits. The first draft can also take highlights from [the changelog](../CHANGELOG.md).
+5. Complete the checks below before publishing. Only the owner publishes a stable release. The production job checks that the tag matches the current verified tip of `main`, builds that exact revision and uploads it to Cloudflare Pages. Drafts, prereleases and branch pushes cannot deploy production. Release tags beginning with `v` are protected against updates and deletion.
+
 ## Cloudflare Pages configuration
 
-The production site is [madctrl.pages.dev](https://madctrl.pages.dev/). Cloudflare Pages serves the contents of `dist/` through Direct Upload. A push to the private GitHub repository runs checks only. The production deployment is a separate action. No database, hosted API or Pages Functions are needed.
+The production site is [madctrl.pages.dev](https://madctrl.pages.dev/). Cloudflare Pages serves `dist/` through Direct Upload. The production environment accepts release tags matching `v*`. Store `CLOUDFLARE_ACCOUNT_ID` and `CLOUDFLARE_API_TOKEN` in its GitHub Actions secrets. Limit the API token to the project account with Cloudflare Pages Edit permission. Use a dedicated token and keep the local Wrangler login on the developer machine.
 
-For a release, start from a clean revision with green CI. Install dependencies and the browser prerequisites above. Verify the Pages account and build locally with the production origin in PowerShell.
+Reproduce the production build in PowerShell before publishing.
 
 ```powershell
-npx wrangler@4.175.0 whoami
 $env:MADCTRL_STUDIO_URL = 'https://madctrl.pages.dev'
-npm run verify
+npm run build
+Remove-Item Env:MADCTRL_STUDIO_URL
 ```
 
-After the checks pass, verify that `dist/_headers`, `dist/404.html` and the daemon ZIP are present. Upload only the build directory for an approved release.
-
-```powershell
-npx wrangler@4.175.0 pages deploy dist --project-name madctrl --branch main
-```
-
-Clear the build variable with `Remove-Item Env:MADCTRL_STUDIO_URL` before building a local preview from the same session. The download button falls back to the current origin when the variable is absent.
+Inspect `dist/_headers`, `dist/404.html`, `dist/robots.txt`, `dist/sitemap.xml` and the daemon ZIP. Run the browser suite against the default build for local-origin checks. After publication, verify the deployment workflow and the URLs below. If the token was missing, set the secret and rerun the failed job while its tag still matches `main`.
 
 When changing origins, export editable animations first. Browser storage stays with the original origin. Download and extract a fresh daemon package from the new site so the tray link and allowed origin match. See [Direct Upload](https://developers.cloudflare.com/pages/get-started/direct-upload/) and [static response headers](https://developers.cloudflare.com/pages/configuration/headers/).
 
 ## Hosting checks
+
+- Fetch [robots.txt](https://madctrl.pages.dev/robots.txt) and [sitemap.xml](https://madctrl.pages.dev/sitemap.xml) after the first release. Confirm all listed canonical URLs return HTTP 200 without redirects. Submit the sitemap to a verified Google Search Console property. Check the root and Animator with URL Inspection. Keep browser-local saved presets and error pages out of the index.
 
 - Serve `dist/` over HTTPS. Preserve route directories including `presets/` for legacy links. Return the built `404.html` with a 404 status for unknown pages.
 - Confirm that the host applies `dist/_headers`. Hosts without this convention need equivalent settings at the HTTP layer. Keep the CSP response header, especially `frame-ancestors`, which is unavailable in a meta policy. The generated HTML also includes a policy for hosts with limited header support. Test workers, GIF import, local fonts and local daemon playback after any policy change.
