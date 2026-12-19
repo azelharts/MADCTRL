@@ -19,7 +19,7 @@ jobs:
       github.actor == github.repository_owner &&
       !github.event.release.prerelease && !github.event.release.draft
     runs-on: ubuntu-latest
-    timeout-minutes: 12
+    timeout-minutes: 15
     environment:
       name: production
       url: https://madctrl.pages.dev/
@@ -42,6 +42,14 @@ jobs:
       - uses: actions/setup-node@8fccf151e3ba8038c300f83b40c8fd1e94f9c5ce # v7.1.0
         with:
           node-version: 24
+      - name: Fetch the published Windows app and check its digest
+        env:
+          GH_TOKEN: ${{ github.token }}
+        run: |
+          gh release download "$GITHUB_REF_NAME" --repo "$GITHUB_REPOSITORY" \
+            --pattern MADCTRL-Tray.exe --pattern MADCTRL-Tray.exe.sha256 --dir artifacts/windows
+          cd artifacts/windows
+          sha256sum --check MADCTRL-Tray.exe.sha256
       - name: Build the tagged studio and tray download
         env:
           MADCTRL_STUDIO_URL: https://madctrl.pages.dev
@@ -49,14 +57,44 @@ jobs:
           npm ci
           npm audit --omit=dev
           npm run build
-          for file in index.html _headers 404.html sitemap.xml robots.txt background/MADCTRL-Background-Daemon.zip; do
+          for file in index.html _headers 404.html sitemap.xml robots.txt background/MADCTRL-Background-Daemon.zip background/MADCTRL-Tray.exe; do
             test -s "dist/$file"
           done
+          printf '%s\n' "$GITHUB_SHA" > dist/revision.txt
+          cmp artifacts/windows/MADCTRL-Tray.exe dist/background/MADCTRL-Tray.exe
+      - name: Keep the verified site for the release operator
+        uses: actions/upload-artifact@cf430e030ddbb5b0abf93d22962f4752f3646cd9 # v7.0.2
+        with:
+          name: pages-${{ github.run_attempt }}
+          path: dist/
+          if-no-files-found: error
+          retention-days: 7
       - name: Upload to Cloudflare Pages
         env:
           CLOUDFLARE_ACCOUNT_ID: ${{ secrets.CLOUDFLARE_ACCOUNT_ID }}
           CLOUDFLARE_API_TOKEN: ${{ secrets.CLOUDFLARE_API_TOKEN }}
         run: |
+          if [[ -z "$CLOUDFLARE_API_TOKEN" ]]; then
+            echo "::warning::No Pages token configured. Upload pages-$GITHUB_RUN_ATTEMPT from this run with Wrangler. Waiting for the live site."
+            exit 0
+          fi
           : "${CLOUDFLARE_ACCOUNT_ID:?Missing production account ID}"
-          : "${CLOUDFLARE_API_TOKEN:?Missing Cloudflare Pages token}"
           npx --yes wrangler@4.175.0 pages deploy dist --project-name madctrl --branch main --commit-hash "$GITHUB_SHA"
+      - name: Confirm the production revision and Windows download
+        timeout-minutes: 7
+        run: |
+          set -euo pipefail
+          site=https://madctrl.pages.dev
+          for attempt in {1..36}; do
+            query="$GITHUB_RUN_ID-$GITHUB_RUN_ATTEMPT-$attempt"
+            if curl -fsS --max-time 8 "$site/revision.txt?$query" -o live-revision &&
+               cmp -s dist/revision.txt live-revision &&
+               curl -fsS --max-time 45 "$site/background/MADCTRL-Tray.exe?$query" -o live-tray &&
+               cmp -s dist/background/MADCTRL-Tray.exe live-tray; then
+              echo "Verified production revision $GITHUB_SHA and the released Windows binary."
+              exit 0
+            fi
+            sleep 10
+          done
+          echo "::error::The production site did not serve the verified release."
+          exit 1
