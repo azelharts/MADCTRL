@@ -20,7 +20,7 @@ import { parsePalette } from './palette';
 import { tourSteps } from './tour';
 import { createChoices } from './choices';
 import gsap from 'gsap';
-import { boardFor, deviceFilters, duckBread68, previewBoard } from './boards';
+import { boardFor, deviceFilters, duckBread68 } from './boards';
 import { createPreviewLayouts } from './previewLayouts';
 import { perform, interactive } from './keyTracks';
 import { createAnimator } from './animator';
@@ -75,7 +75,6 @@ export function initMadctrlEngine() {
 
   const state = {
     device: null as HIDDevice | null,
-    previewDevice: null as HIDDevice | null,
     unplugged: '',
     connected: false,
     boardName: '',
@@ -502,30 +501,15 @@ export function initMadctrlEngine() {
     return null;
   }
 
-  function previewOnlyDevice(dev: HIDDevice) {
-    const profile = previewBoard(dev);
-    if (!profile || state.device) return;
-    if (state.unplugged)
-      showNotice('Keyboard reconnected', profile.name + ' is available for local preview.');
-    if (!state.unplugged) showNotice(profile.name + ' detected', 'Preview and edit locally. This keyboard’s RGB protocol is not supported.', 'warn');
-    state.previewDevice = dev;
-    state.unplugged = '';
-    $('previewLayout').value = profile.layout;
-    document.title = profile.name + ' · Preview — MADCTRL';
-    setStatus('');
-    updateUi();
-    previewSelectedStyle();
-  }
-
   async function connectDevice(dev: HIDDevice) {
+    const profile = boardFor(dev);
+    if (!profile) throw new Error('Select a supported MADLIONS keyboard.');
     if (state.device) await disconnectDevice(true);
-    if (!dev) throw new Error('No matching keyboard interface');
     if (!dev.opened) await dev.open();
     if (!dev.opened) throw new Error('Could not open the keyboard interface');
 
     const reconnected = !!state.unplugged;
     state.unplugged = '';
-    state.previewDevice = null;
     state.device = dev;
     state.connected = true;
     previewClock.setRunning(false);
@@ -541,7 +525,7 @@ export function initMadctrlEngine() {
     }
     if (state.device !== dev) return;
     state.protocolVersion = version;
-    state.writesAllowed = version === boardFor(dev)?.adapter.protocol;
+    state.writesAllowed = version === profile.adapter.protocol;
     state.protoReason = state.writesAllowed
       ? ''
       : `This driver was verified against protocol v${KNOWN_PROTOCOL_VERSION}; the keyboard reported ${
@@ -573,7 +557,7 @@ export function initMadctrlEngine() {
     }
     previewSelectedStyle();
 
-    const boardName = boardFor(dev)?.name || dev.productName || 'MAD68 HE V2';
+    const boardName = profile.name;
     if (reconnected) showNotice('Keyboard reconnected', boardName + ' · Lighting unchanged.');
     state.boardName = boardName;
     updateUi();
@@ -596,7 +580,6 @@ export function initMadctrlEngine() {
   }
 
   async function disconnectDevice(silent = false) {
-    state.previewDevice = null;
     output.reset();
     lastLight = null;
     stopPreviewOnly(false);
@@ -699,7 +682,7 @@ export function initMadctrlEngine() {
       'animDirection',
       'styleFamilyBtn',
       'btnPaletteReset',
-      'pastePalette', 'applyPalette',
+      'pastePalette', 'applyPalette', 'btnImagePalette',
       'btnOpenSavePreset',
     ] as const;
     for (const id of ids) {
@@ -709,7 +692,7 @@ export function initMadctrlEngine() {
     if (typeof document.querySelectorAll === 'function') {
       document
         .querySelectorAll(
-          '.pal-hex, .style-option, .saved-apply:not([data-animation])'
+          '.pal-hex, #paletteGrid .remove-colour, .style-option, .saved-apply:not([data-animation])'
         )
         .forEach((el) => {
           if ('disabled' in el) el.disabled = !enabled;
@@ -731,6 +714,7 @@ export function initMadctrlEngine() {
       list.setAttribute('aria-disabled', enabled ? 'false' : 'true');
     }
     if (!enabled) {
+      document.querySelector<HTMLDialogElement>('#imagePalette[open]')?.close();
       closeColorPicker();
       closeCollectionMenu();
     }
@@ -779,12 +763,6 @@ export function initMadctrlEngine() {
       }
       if (hint) hint.textContent = 'Connected';
       if (brandModel) brandModel.textContent = board;
-    } else if (state.previewDevice) {
-      pill.textContent = 'Disconnect';
-      connBtn.setAttribute('aria-pressed', 'true');
-      connBtn.title = 'Disconnect preview';
-      hint.textContent = 'Preview only';
-      brandModel.textContent = previewBoard(state.previewDevice)?.name ?? 'Preview';
     } else {
       if (pill.textContent !== 'Connect keyboard') pill.textContent = 'Connect keyboard';
       if (connBtn) {
@@ -894,6 +872,7 @@ export function initMadctrlEngine() {
 
   function updatePaletteUi() {
     const count = state.paletteCount;
+    $('paletteGrid').toggleAttribute('data-single', count === 1);
     $('paletteSample').style.background = paletteStrip(state.palette.slice(0, count));
     $('paletteCount').value = String(count);
     choices?.sync();
@@ -1229,40 +1208,31 @@ export function initMadctrlEngine() {
   const previewLayouts = createPreviewLayouts(KEYS);
   let visibleLayout: (typeof previewLayouts)[keyof typeof previewLayouts] = previewLayouts['68'];
   function syncDevicePrompt() {
-    const preview = state.previewDevice && previewBoard(state.previewDevice);
     const available = !!navigator.hid;
     const editing = state.activeTab === 'animator';
-    const manual = !state.connected && !preview && !editing;
-    const layout = manual ? $('previewLayout').value : preview?.layout || '68';
+    const manual = !state.connected && !editing;
+    const layout = manual ? $('previewLayout').value : '68';
     visibleLayout = layout === '60' || layout === '75' || layout === '100' ? previewLayouts[layout] : previewLayouts['68'];
     canvas.dataset.layout = layout;
     canvas.setAttribute(
       'aria-label',
-      (state.boardName || preview?.name || visibleLayout.keys.length + '-key') + ' lighting preview'
+      (state.boardName || visibleLayout.keys.length + '-key') + ' lighting preview'
     );
     $('devicePrompt').hidden = state.connected;
     $('layoutPicker').hidden = !manual;
-    $('devicePrompt').dataset.mode = preview ? 'preview' : state.unplugged ? 'unplugged' : 'local';
-    const heading = preview
-      ? preview.name + ' · Preview only'
-      : !available
-        ? 'WebHID unavailable'
-        : state.unplugged
-          ? 'Keyboard unplugged'
-          : 'Preview mode';
-    const detail = preview
-      ? 'You can test keys, create loops and export JSON. This model cannot receive RGB lighting.'
-      : !available
-        ? 'Use Chrome or Edge over HTTPS or localhost.'
-        : state.unplugged
-          ? state.unplugged + ' disconnected. Your edits are still here.'
-          : editing
-            ? 'Edit 68 keys locally or connect for live output.'
-            : 'Connect a keyboard to send lighting.';
+    $('devicePrompt').dataset.mode = state.unplugged ? 'unplugged' : 'local';
+    const heading = !available ? 'WebHID unavailable' : state.unplugged ? 'Keyboard unplugged' : 'Preview mode';
+    const detail = !available
+      ? 'Use Chrome or Edge over HTTPS or localhost.'
+      : state.unplugged
+        ? state.unplugged + ' disconnected. Your edits are still here.'
+        : editing
+          ? 'Edit 68 keys locally or connect for live output.'
+          : 'Connect a supported MADLIONS keyboard to send lighting.';
     if ($('promptHeading').textContent !== heading) $('promptHeading').textContent = heading;
     if ($('promptDetail').textContent !== detail) $('promptDetail').textContent = detail;
     $('promptConnect').textContent =
-      !available || preview ? 'Setup guide' : state.unplugged ? 'Reconnect' : 'Connect';
+      !available ? 'Setup guide' : state.unplugged ? 'Reconnect' : 'Connect';
   }
   const context = canvas.getContext('2d');
   if (!context) throw new Error('Canvas rendering is unavailable');
@@ -3218,6 +3188,7 @@ self.onmessage = function (e) {
   function updateSelectedEntryUi(entry: StyleEntry | null) {
     const isReactive = !!entry && entry.kind === 'reactive';
     const isAnim = !!entry && entry.kind === 'anim';
+    $('settings-palette').toggleAttribute('data-fixed-spectrum', entry?.id === 'anim:rainbowWave');
     $('playSpeedField').classList.toggle('hidden', isReactive);
     $('playSpeedLabel').textContent = isAnim ? 'Animation speed' : 'Style speed';
     $('animDirectionField').classList.toggle('hidden', !(isAnim && entry.hasDirection));
@@ -4128,6 +4099,8 @@ self.onmessage = function (e) {
       const st = await fetchDaemon('/status', {}, 700);
       if (pending !== pendingBackground) return;
       $('daemonDock').dataset.state = st.state;
+      const tray = st.runtime === 'exe' ? (st.development ? 'EXE (dev)' : 'EXE')
+        : st.runtime === 'python' ? 'Python' : 'Tray';
       if (st.state === 'running') {
         output.reset();
         lastLight = null;
@@ -4135,7 +4108,7 @@ self.onmessage = function (e) {
         state.bgWasRunning = true;
         state.bgLastConfig = st.config || null;
         const rate = st.fps ? Math.round(st.fps) + ' fps' + (st.config ? ' · target ' + st.config.fps : '') : 'Starting';
-        bgStatusText((st.style || 'Background playback') + '\n' + rate);
+        bgStatusText('Playing · ' + (st.style || 'Background playback') + '\n' + tray + ' · ' + rate);
         if (pendingBackground && st.style === pendingBackground) {
           showNotice(
             'Running in background',
@@ -4147,7 +4120,7 @@ self.onmessage = function (e) {
         state.bgRunning = true;
         state.bgWasRunning = true;
         state.bgLastConfig = st.config || null;
-        bgStatusText('Daemon waiting for keyboard');
+        bgStatusText(tray + ' · Waiting for keyboard');
         if (pendingBackground) {
           showNotice(
             'Waiting for a keyboard',
@@ -4159,7 +4132,7 @@ self.onmessage = function (e) {
       } else {
         state.bgRunning = false;
         if (!state.bgDirty) state.bgWasRunning = false;
-        bgStatusText(st.state === 'error' ? 'Daemon error' : 'Daemon: idle');
+        bgStatusText(tray + (st.state === 'error' ? ' · Error' : ' · Idle'));
         if (pending) {
           showNotice(
             'Playback did not start',
@@ -4182,7 +4155,7 @@ self.onmessage = function (e) {
       }
       state.bgRunning = false;
       if (!state.bgDirty) state.bgWasRunning = false;
-      bgStatusText('Daemon offline');
+      bgStatusText('Tray unavailable');
     }
     if (previous !== state.bgRunning && !state.actionBusy) updateUi();
     else updateBgDirtyUi();
@@ -4247,19 +4220,8 @@ self.onmessage = function (e) {
     }
   }
 
-  async function handOffLoop() {
-    // A previous daemon treats an unknown kind as a generated style. Check before any stop.
-    let status;
-    try {
-      status = await fetchDaemon('/status');
-    } catch {
-      setStatus(
-        'Start the Windows daemon first. Download it from the header and follow the Setup guide.',
-        'err'
-      );
-      return;
-    }
-    if (!Array.isArray(status?.capabilities) || !status.capabilities.includes('animator-v1')) {
+  async function handOffLoop(capabilities: string[]) {
+    if (!capabilities.includes('animator-v1')) {
       setStatus(
         'Download the updated daemon and restart it to run Animator loops in the background.',
         'warn'
@@ -4268,16 +4230,16 @@ self.onmessage = function (e) {
     }
     if (state.activeTab !== 'animator' || !ensureWritable()) return;
     const loop = animator.sequence;
-    if (loop.reaction && !status.capabilities.includes('animator-reactive-v1')) {
+    if (loop.reaction && !capabilities.includes('animator-reactive-v1')) {
       setStatus('Update the Windows daemon to play reactive loops in the background.', 'warn');
       return;
     }
-    if ((loop.durations || loop.reaction?.triggers) && !status.capabilities.includes('animator-timing-v1')) {
+    if ((loop.durations || loop.reaction?.triggers) && !capabilities.includes('animator-timing-v1')) {
       setStatus('Update the Windows daemon for per-frame timing and selected typing triggers.', 'warn');
       return;
     }
-    if ((loop.tracks && !status.capabilities.includes('key-tracks-v1')) ||
-        (interactive(loop) && !status.capabilities.includes('lighting-depth-v1'))) {
+    if ((loop.tracks && !capabilities.includes('key-tracks-v1')) ||
+        (interactive(loop) && !capabilities.includes('lighting-depth-v1'))) {
       setStatus('Update the Windows daemon to use key tracks and background trigger depth.', 'warn');
       return;
     }
@@ -4335,18 +4297,24 @@ self.onmessage = function (e) {
       );
       return;
     }
-    if (state.activeTab === 'animator') return handOffLoop();
+    // Check reachability before stopping either stream. The tray may belong to another site.
+    const tab = state.activeTab;
+    const device = state.device;
+    const status = await fetchDaemon('/status').catch(() => null);
+    if (!status) {
+      setStatus('Cannot reach the tray. Start it and choose “Open lighting studio” from its menu, or check the Setup guide for this site.', 'err');
+      return;
+    }
+    if (state.activeTab !== tab || state.device !== device || !ensureWritable()) return;
+    if (tab === 'animator') return handOffLoop(status.capabilities);
     const cfg = buildBackgroundConfig();
     if (!cfg) {
       setStatus('Choose a style in Style library first.', 'err');
       return;
     }
-    if (cfg.kind === 'reactive') {
-      const status = await fetchDaemon('/status').catch(() => null);
-      if (!Array.isArray(status?.capabilities) || !status.capabilities.includes('lighting-depth-v1')) {
-        setStatus('Start the updated Windows daemon to use background trigger depth.', 'warn');
-        return;
-      }
+    if (cfg.kind === 'reactive' && !status.capabilities.includes('lighting-depth-v1')) {
+      setStatus('Start the updated Windows daemon to use background trigger depth.', 'warn');
+      return;
     }
     blurActiveControl();
     const wasStreaming = state.streaming;
@@ -4404,8 +4372,8 @@ self.onmessage = function (e) {
       }
       setStatus(
         resumed
-          ? 'Background daemon is not reachable on 127.0.0.1:8765 — animation kept running. Start background/start-daemon.vbs, then press “Run in background” again.'
-          : 'Background daemon is not reachable on 127.0.0.1:8765. Start background/start-daemon.vbs (or run mad68d.py), then press “Run in background” again.',
+          ? 'The animation is still running here. Start the Windows tray app, then choose “Run in background” again.'
+          : 'Start the Windows tray app, then choose “Run in background” again. See the setup guide for installation help.',
         'err'
       );
     }
@@ -4505,7 +4473,7 @@ self.onmessage = function (e) {
       if (state.streaming && nextTab === 'animator') {
         setStatus('Editing locally. ' + (currentSelectedEntry()?.name ?? 'Style') +
           (state.paused ? ' is paused on your keyboard.' : ' stays on your keyboard until you send the loop.'));
-      } else setStatus($('daemonDock').dataset.state === 'running' ? 'The desktop daemon is still running.' : '');
+      } else setStatus('');
     }
     state.activeTab = nextTab;
     if (!state.tourActive) visit(nextTab, !fromHistory);
@@ -4700,6 +4668,7 @@ self.onmessage = function (e) {
     closeModal('helpModal');
     closeModal('feedbackModal');
     closeModal('savePresetModal');
+    document.querySelector<HTMLDialogElement>('#imagePalette[open]')?.close();
   }
 
   let TOUR_STEPS: ReturnType<typeof tourSteps> = [];
@@ -5036,6 +5005,9 @@ self.onmessage = function (e) {
     cp.rgb = rgb;
     const sv = $('cpSv');
     if (sv && sv.style) {
+      const saturation = Math.round(cp.s * 100);
+      sv.setAttribute('aria-valuenow', String(saturation));
+      sv.setAttribute('aria-valuetext', `Saturation ${saturation}%, brightness ${Math.round(cp.v * 100)}%`);
       sv.style.background = `linear-gradient(to top, #000, rgba(0,0,0,0)), linear-gradient(to right, #fff, hsl(${Math.round(cp.h)}, 100%, 50%))`;
     }
     const cursor = $('cpSvCursor');
@@ -5087,7 +5059,7 @@ self.onmessage = function (e) {
   function positionColorPicker() {
     const pop = $('colorPicker');
     if (!pop) return;
-    const vw = window.innerWidth || 1280;
+    const vw = document.documentElement.clientWidth || window.innerWidth;
     const vh = window.innerHeight || 800;
     const pw = pop.offsetWidth || 360;
     const ph = pop.offsetHeight || 420;
@@ -5113,10 +5085,15 @@ self.onmessage = function (e) {
     }
   }
 
+  let screenPick: AbortController | null = null;
+
   function closeColorPicker() {
+    screenPick?.abort();
     const pop = $('colorPicker');
     if (pop) {
+      const returnFocus = pop.contains(document.activeElement);
       pop.classList.add('hidden');
+      if (returnFocus) state.cp.anchor?.focus({ preventScroll: true });
       if (pop.style) {
         pop.style.left = '';
         pop.style.top = '';
@@ -5150,9 +5127,9 @@ self.onmessage = function (e) {
         gsap.killTweensOf(pop);
         gsap.fromTo(
           pop,
-          { autoAlpha: 0, y: -6, scale: 0.985 },
+          { opacity: 0, y: -6, scale: 0.985 },
           {
-            autoAlpha: 1,
+            opacity: 1,
             y: 0,
             scale: 1,
             duration: 0.18,
@@ -5207,6 +5184,8 @@ self.onmessage = function (e) {
         else if (e.key === 'ArrowRight') state.cp.s = clamp(state.cp.s + step, 0, 1);
         else if (e.key === 'ArrowUp') state.cp.v = clamp(state.cp.v + step, 0, 1);
         else if (e.key === 'ArrowDown') state.cp.v = clamp(state.cp.v - step, 0, 1);
+        else if (e.key === 'Home') state.cp.s = 0;
+        else if (e.key === 'End') state.cp.s = 1;
         else return;
         e.preventDefault();
         updateColorPickerUi();
@@ -5232,24 +5211,51 @@ self.onmessage = function (e) {
       commitColorPickerLive();
     };
     ['cpR', 'cpG', 'cpB'].forEach((id) => $(id).addEventListener('input', setFromRgb));
-    $('cpHex').addEventListener('input', () => {
-      const raw = $('cpHex').value.trim();
+    function applyPickedHex(raw: string) {
       if (!/^#?[0-9a-fA-F]{6}$/.test(raw)) return;
-      const rgb = hexToRgb(raw);
-      const [h, s, v] = rgbToHsv(rgb[0], rgb[1], rgb[2]);
-      state.cp.h = h;
-      state.cp.s = s;
-      state.cp.v = v;
+      const [r, g, b] = hexToRgb(raw);
+      [state.cp.h, state.cp.s, state.cp.v] = rgbToHsv(r, g, b);
       updateColorPickerUi();
       commitColorPickerLive();
-    });
+    }
+    $('cpHex').addEventListener('input', () => applyPickedHex($('cpHex').value.trim()));
+    const EyeDropper = (window as Window & {
+      EyeDropper?: new () => { open(options: { signal: AbortSignal }): Promise<{ sRGBHex: string }> };
+    }).EyeDropper;
+    if (EyeDropper && window.isSecureContext) {
+      const pick = $('btnEyeDropper');
+      pick.hidden = false;
+      pick.onclick = async () => {
+        if (screenPick || !settingsEditable()) return;
+        const current = state.cp;
+        const style = state.selectedStyleId;
+        const controller = new AbortController();
+        screenPick = controller;
+        pick.disabled = true;
+        try {
+          const { sRGBHex } = await new EyeDropper().open({ signal: controller.signal });
+          if (!controller.signal.aborted && settingsEditable() && state.cp === current &&
+              style === state.selectedStyleId && current.anchor?.getClientRects().length) applyPickedHex(sRGBHex);
+        } catch (error) {
+          if (!controller.signal.aborted && !(error instanceof DOMException && error.name === 'AbortError')) {
+            showNotice('Could not sample the screen', 'Try entering a hex value or sampling an image.', 'warn');
+          }
+        } finally {
+          screenPick = null;
+          pick.disabled = false;
+        }
+      };
+    }
     $('cpClose').addEventListener('click', closeColorPicker);
     if (typeof document.querySelectorAll === 'function') {
       document.querySelectorAll<HTMLButtonElement>('[data-color-target]').forEach((btn) => {
         btn.setAttribute('aria-expanded', 'false');
         btn.addEventListener('click', (e) => {
           e.stopPropagation();
-          if (btn.dataset.colorTarget) openColorPicker(btn.dataset.colorTarget, btn);
+          if (btn.dataset.colorTarget) {
+            openColorPicker(btn.dataset.colorTarget, btn);
+            if (e.detail === 0) $('cpSv').focus({ preventScroll: true });
+          }
         });
       });
       document.addEventListener('click', (e) => {
@@ -5377,7 +5383,7 @@ self.onmessage = function (e) {
 
   async function onConnectionSwitch() {
     if (state.actionBusy) return;
-    if (state.connected || state.previewDevice) {
+    if (state.connected) {
       await disconnectDevice();
       return;
     }
@@ -5393,13 +5399,8 @@ self.onmessage = function (e) {
         return;
       }
       const dev = await openConfigDevice(devices);
-      const preview = devices.find(previewBoard);
-      if (!dev && preview) return previewOnlyDevice(preview);
       if (!dev) {
-        setStatus(
-          'The selected device did not expose the vendor configuration interface (usage page 0xFF60 / usage 0x61).',
-          'err'
-        );
+        setStatus('Select a supported MADLIONS keyboard with a lighting interface.', 'err');
         return;
       }
       await connectDevice(dev);
@@ -5536,7 +5537,7 @@ self.onmessage = function (e) {
     $('btnConnect').addEventListener('click', onConnectionSwitch);
     $('promptConnect').onclick = () => {
       if (state.actionBusy) return;
-      if (state.previewDevice || !navigator.hid) openSubpage('setup');
+      if (!navigator.hid) openSubpage('setup');
       else onConnectionSwitch();
     };
     $('previewLayout').onchange = () => {
@@ -5688,7 +5689,7 @@ self.onmessage = function (e) {
     const markDirtyFromSettings = (e: Event) => {
       const t = e.target;
       if (!(t instanceof Element)) return;
-      if (t.closest('.adjustments')) markBackgroundDirty();
+      if (t.closest('.adjustments') && !t.closest('#imagePalette')) markBackgroundDirty();
     };
     document.addEventListener('input', markDirtyFromSettings);
     document.addEventListener('change', markDirtyFromSettings);
@@ -5859,24 +5860,66 @@ self.onmessage = function (e) {
       (open ? paletteInput : $('pastePalette')).focus({ preventScroll: true });
       if (open) pasteBox.scrollIntoView({ block: 'nearest' });
     }
+    function commitPalette() {
+      updatePaletteUi();
+      storeCustomPalette();
+      markBackgroundDirty();
+      if (!state.streaming) previewSelectedStyle();
+    }
+    function applyColours(values: string[]) {
+      if (!settingsEditable() || !hasStyleControls() || state.subpage) return;
+      display.transition();
+      values.forEach((hex, i) => { state.palette[i] = hexToRgb(hex); });
+      state.paletteCount = values.length;
+      commitPalette();
+      showNotice('Palette applied', values.join(', ').toUpperCase());
+    }
+    function removeColour(index: number) {
+      if (!settingsEditable() || !hasStyleControls() || state.subpage) return;
+      const count = activePalette().length;
+      if (count <= 1 || !Number.isInteger(index) || index < 0 || index >= count) return;
+      closeColorPicker();
+      display.transition();
+      const [removed] = state.palette.splice(index, 1);
+      state.paletteCount = count - 1;
+      // Keep the removed value in the first inactive slot so increasing Colours restores it.
+      state.palette.splice(state.paletteCount, 0, removed);
+      commitPalette();
+      $('paletteFeedback').textContent = `Removed ${rgbToHex(removed)}. ${state.paletteCount} of 6 colours active.`;
+      const next = Math.min(index, state.paletteCount - 1);
+      $('paletteGrid').querySelector<HTMLButtonElement>(`[data-color-target="pal${next}"]`)?.focus({ preventScroll: true });
+    }
+    $('paletteGrid').addEventListener('click', event => {
+      const button = event.target instanceof Element && event.target.closest<HTMLButtonElement>('[data-remove-colour]');
+      if (button) removeColour(Number(button.dataset.removeColour));
+    });
+    $('paletteGrid').addEventListener('keydown', event => {
+      if (event.repeat || event.ctrlKey || event.metaKey || event.altKey ||
+          !['Backspace', 'Delete'].includes(event.key) || !(event.target instanceof HTMLButtonElement)) return;
+      const item = event.target.closest<HTMLElement>('[data-pal]');
+      if (!item) return;
+      event.preventDefault();
+      event.stopPropagation();
+      removeColour(Number(item.dataset.pal));
+    });
+    $('imagePaletteForm').addEventListener('submit', event => {
+      const values = parsePalette($('imagePaletteValue').value);
+      if (!values || !settingsEditable() || !hasStyleControls() || state.subpage) {
+        event.preventDefault();
+        return;
+      }
+      applyColours(values);
+      if (!pasteBox.hidden) togglePaste(false);
+    });
     function pasteColours() {
-      if (!settingsEditable() || !hasStyleControls()) return;
       const values = parsePalette(paletteInput.value);
       if (!values) {
         $('pasteMessage').textContent = 'Use 1–6 hex colours, e.g. #FF6332, #23E8F9.';
         paletteInput.focus();
         return;
       }
-      display.transition();
-      values.forEach((hex, i) => { state.palette[i] = hexToRgb(hex); });
-      state.paletteCount = values.length;
-      updatePaletteUi();
-      choices.sync();
-      storeCustomPalette();
-      markBackgroundDirty();
-      if (!state.streaming) previewSelectedStyle();
+      applyColours(values);
       togglePaste(false);
-      showNotice('Palette applied', activePalette().map(rgbToHex).join(', ').toUpperCase());
     }
     $('pastePalette').onclick = () => togglePaste(!!pasteBox.hidden);
     $('cancelPalette').onclick = () => togglePaste(false);
@@ -5890,7 +5933,7 @@ self.onmessage = function (e) {
     };
     document.addEventListener('paste', e => {
       if ($('settings-palette').classList.contains('hidden') || !hasStyleControls() || state.subpage ||
-          state.tourActive || !settingsEditable() || document.querySelector('.modal-backdrop:not(.hidden)')) return;
+          state.tourActive || !settingsEditable() || document.querySelector('.modal-backdrop:not(.hidden), dialog[open]')) return;
       const text = e.clipboardData?.getData('text/plain')?.trim();
       if (!text || text.length > 160 || e.target === paletteInput) return;
       if (e.target instanceof Element && e.target.closest('input, textarea, [contenteditable]') &&
@@ -5960,8 +6003,8 @@ self.onmessage = function (e) {
     // Focused page only. Keep shortcuts, form input and keyboard navigation native.
     window.addEventListener('keydown', (e) => {
       if (state.tourActive || state.subpage || document.hidden || e.isComposing ||
-          document.querySelector('.modal-backdrop:not(.hidden)') ||
-          e.target instanceof Element && e.target.closest('input, select, textarea, [contenteditable]')) return;
+          document.querySelector('.modal-backdrop:not(.hidden), dialog[open]') ||
+          e.target instanceof Element && e.target.closest('input, select, textarea, [contenteditable], #colorPicker')) return;
       if (e.code && !e.repeat) travel.press(e.code);
       const slot = CODE_TO_SLOT[e.code];
       if (state.activeTab === 'animator' && !showLiveOutput()) return animator.keydown(e, slot);
@@ -6049,8 +6092,8 @@ self.onmessage = function (e) {
     }
 
     navigator.hid.addEventListener('disconnect', (e) => {
-      if (e.device !== state.device && e.device !== state.previewDevice) return;
-      state.unplugged = state.boardName || previewBoard(e.device)?.name || 'your keyboard';
+      if (e.device !== state.device) return;
+      state.unplugged = state.boardName || 'your keyboard';
       disconnectDevice(true);
       setStatus('');
       showNotice(
@@ -6060,12 +6103,11 @@ self.onmessage = function (e) {
       );
     });
     navigator.hid.addEventListener('connect', async ({ device }) => {
-      if (!state.unplugged || state.connected || state.previewDevice || state.actionBusy) return;
-      if (previewBoard(device)?.name === state.unplugged) return previewOnlyDevice(device);
+      if (!state.unplugged || state.connected || state.actionBusy) return;
       if (boardFor(device)?.name !== state.unplugged) return;
       try {
         const next = await openConfigDevice([device]);
-        if (next && !state.device && !state.previewDevice) await connectDevice(next);
+        if (next && !state.device) await connectDevice(next);
       } catch {
         setStatus('Use Reconnect to select your keyboard again.', 'warn');
       }
@@ -6073,18 +6115,12 @@ self.onmessage = function (e) {
 
     try {
       const granted = await navigator.hid.getDevices();
-      if (state.device || state.previewDevice) return;
-      const candidates = granted.filter(boardFor);
-      if (candidates.length) {
-        const dev = await openConfigDevice(candidates);
-        if (dev) {
-          setStatus('Reconnecting to previously authorised keyboard…');
-          await connectDevice(dev);
-          return;
-        }
+      if (state.device) return;
+      const dev = await openConfigDevice(granted);
+      if (dev && !state.device) {
+        setStatus('Reconnecting to previously authorised keyboard…');
+        await connectDevice(dev);
       }
-      const preview = granted.find(previewBoard);
-      if (preview) previewOnlyDevice(preview);
     } catch (_) {
       /* auto-reconnect is best-effort */
     }

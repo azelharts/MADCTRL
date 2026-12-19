@@ -203,9 +203,28 @@
 .choice-button:is(:hover,[aria-expanded="true"]):not(:disabled) { border-color: var(--muted); }
 .choice-button:disabled { opacity: .55; cursor: default; }
 #paletteCountButton { min-width: 115px; width: auto; flex: 0 0 auto; height: 35px; }
-.palette-controls { flex-wrap: wrap; gap: 8px; }
-.palette-controls .field-inline { flex: 1 0 auto; justify-content: space-between; }
-.palette-actions { display: flex; flex-wrap: wrap; justify-content: space-between; flex: 1 0 auto; gap: 6px; }
+#settings-palette { container-type: inline-size; }
+.palette-head { display: grid; grid-template-columns: minmax(0, 1fr) auto; align-items: center; gap: 8px; }
+.palette-controls { display: contents; }
+.palette-controls .field-inline { justify-content: flex-end; }
+.palette-actions { grid-column: 1 / -1; display: flex; align-items: center; flex-wrap: wrap; gap: 6px; }
+#btnPaletteReset { margin-left: auto; }
+#colorPicker { max-width: calc(100% - 24px); }
+@container (width < 440px) {
+  #settings-palette .palette-head { grid-template-columns: 1fr; }
+  .palette-controls .field-inline { justify-content: space-between; }
+  .palette-actions .btn { padding-inline: 7px; }
+  .palette-actions .btn > span { display: none; }
+  #paletteGrid:has([data-pal="3"]:not(.hidden)):has([data-pal="4"].hidden) { grid-template-columns: repeat(4,minmax(0,1fr)); }
+}
+@container (width < 300px) {
+  #paletteGrid:has([data-pal="3"]:not(.hidden)):has([data-pal="4"].hidden) { grid-template-columns: 1fr 1fr; }
+  #btnImagePalette svg { display: none; }
+}
+@media (max-width: 375px) {
+  #colorPicker .cp-layout { grid-template-columns: 34% minmax(0, 1fr); }
+  #colorPicker .cp-input { padding-inline: 3px; }
+}
 #loopTemplateButton { flex: 1; }
 #animDirectionButton { height: 34px; font-size: 13px; }
 .choice-menu {

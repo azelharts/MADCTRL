@@ -4,10 +4,17 @@ export default function ColorPickerPopover() {
 <div id="colorPicker" className="color-picker-popover hidden" role="dialog" aria-label="Choose colour">
   <div className="cp-head">
     <span className="micro">Choose colour</span>
+    <button id="btnEyeDropper" hidden type="button" aria-label="Eyedropper, pick a colour from the screen">
+      <svg aria-hidden="true" width="16" height="16" viewBox="0 0 20 20" fill="none" stroke="currentColor"
+        strokeWidth="1.6" strokeLinecap="round" strokeLinejoin="round">
+        <path d="m8 5 7 7M10 7l4-4a2.1 2.1 0 0 1 3 3l-4 4M9 6 3 12l-1 6 6-1 6-6M4 13h8" />
+      </svg>Eyedropper
+    </button>
     <button id="cpClose" className="cp-close" type="button" aria-label="Close colour picker">×</button>
   </div>
   <div className="cp-layout">
-    <div id="cpSv" className="cp-sv" role="slider" tabIndex={0} aria-label="Saturation and brightness">
+    <div id="cpSv" className="cp-sv" role="slider" tabIndex={0} aria-label="Saturation and brightness"
+      aria-valuenow={0} aria-description="Left and right change saturation. Up and down change brightness.">
       <div id="cpSvCursor" className="cp-sv-cursor" />
     </div>
     <div className="cp-side">

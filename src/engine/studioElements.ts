@@ -1,7 +1,7 @@
 // The React shell owns these controls. Other IDs identify ordinary layout elements.
 type Inputs = `pal${number}` | `palhex${number}` | 'styleDepth' | 'loopDepth' | 'cpHue' | 'cpHex' | 'cpR' | 'cpG' | 'cpB' | 'faqSearch' | 'savedPresetName' |
   'loopBrightness' | 'brightness' | 'fps' | 'smoothing' | 'keepStylePreset' | 'styleSpeed' |
-  'sharpness' | 'typingDuration' | 'typingIntensity' | 'paletteInput' | 'gainR' | 'gainG' |
+  'sharpness' | 'typingDuration' | 'typingIntensity' | 'paletteInput' | 'imagePaletteValue' | 'gainR' | 'gainG' |
   'gainB' | 'styleSearch';
 type Selects = 'animDirection' | 'paletteCount' | 'styleFamily' | 'styleSelect' | 'previewLayout';
 type Buttons = `btn${string}` | 'prevStyle' | 'nextStyle' | 'shuffleStyle' | 'styleFamilyBtn' |

@@ -1,7 +1,7 @@
 import { useEffect, useRef } from 'react';
 
 const tools = [
-  ['select', 'Select', 'Click or drag to select keys. Esc clears the selection.', 'M4 3l15 9-7 1.5L9 20z M13 14l5 6'],
+  ['select', 'Select', 'Click or drag to select keys. Switch to Brush or Gradient to paint.', 'M4 3l15 9-7 1.5L9 20z M13 14l5 6'],
   ['brush', 'Brush', 'Drag to paint, or use the arrow keys and Space.', 'M8 14L18 3q3-2 3 1L11 16M9 14c-6-2-3 5-7 6 8 2 12-3 7-6z'],
   ['gradient', 'Gradient', 'Drag across keys or choose two endpoints.', 'M3 5h18v14H3z M6 6v12m3-12v12m4-12v12m5-12v12'],
   ['erase', 'Eraser', 'Drag to erase and reveal the layers below.', 'M9 19l-6-6L14 2l7 7-10 10H9z M7 9l7 7m-4 3h11'],

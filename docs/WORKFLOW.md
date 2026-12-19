@@ -38,6 +38,7 @@ For every feature write a short brief in `docs/prd/<feature>.md`:
 | Local playback | `src/engine/previewClock.ts` and the canvas in `Stage.tsx` |
 | Reactive dots | `src/engine/dotField.ts` and `src/studio.css` |
 | Animator | `src/components/studio/Animator.tsx`, `src/engine/animator.ts` and `src/animator.css` |
+| Image palette | `ImagePalette.tsx`, `imagePalette.worker.ts` and the palette controls in `LeftColumn.tsx` |
 | Timeline | `Timeline.tsx`, `timeline.ts` for edits, `frameGestures.ts` for drag, seek and pan |
 | Guide illustrations and recovery page | `GuideDrawing.tsx`, `NotFound.tsx` and `src/guides.css` |
 | Modals | `src/components/modals/*` |
@@ -59,7 +60,7 @@ Switch two live styles during a stream. Check that the previous RGB frame blends
 
 ## 5. Implementation slices
 
-Check physical disconnect during streaming and read-only reconnect. Verify a preview-only profile sends no HID reports. Add tracks for A and S, try chords in Test keys, and verify Delete cannot edit while testing. In edit mode try layer deletion, undo, hex palette paste, saved presets and JSON reload. Hide and restore the browser tab during both play and pause. Check the background travel threshold, reactive daemon playback and the update prompt with a previous daemon.
+Check physical disconnect during streaming and read-only reconnect. Verify an unlisted USB device is ignored without opening a handle or sending reports. Add tracks for A and S, try chords in Test keys, and verify Delete cannot edit while testing. In edit mode try layer deletion, undo, hex palette paste, saved presets and JSON reload. Hide and restore the browser tab during both play and pause. Check the background travel threshold, reactive daemon playback and the update prompt with a previous daemon.
 
 Keep PRs small (roughly 150 to 500 lines):
 scaffold -> layout -> component -> behaviour -> tests -> docs.
@@ -72,7 +73,7 @@ Before merge:
 - TypeScript strict check passes
 - Build passes
 - npm audit clean
-- Python daemon compiles
+- Python daemon compiles. Check both the origin-specific source ZIP and the portable Windows x64 build with `--check`.
 - Browser fake-WebHID regression passes
 - Security checklist from `madctrl-conventions` checked (input validation, no innerHTML with user data, localhost daemon only)
 - Accessibility check (labels, focus, reduced motion)
@@ -81,7 +82,7 @@ Before merge:
 
 - Conventional Commits only (`feat`, `fix`, `docs`, `refactor`, `test`, `chore`, `build`, `ci`).
 - Update `docs/` when architecture, tokens or workflows change.
-- Contributions target `staging`. Promote the verified revision to `main` as the owner. Review the automatically prepared draft and publish a stable semantic version to deploy. Follow [Release checks](RELEASE.md).
+- Contributions target `staging`. Promote the verified revision to `main` as the owner. Check the EXE and its SHA-256 in the automatically prepared draft and publish a stable semantic version to deploy. Follow [Release checks](RELEASE.md).
 
 ## 8. Reuse on future projects
 

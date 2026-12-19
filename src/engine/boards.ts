@@ -32,7 +32,7 @@ const boardNames: Record<number, string> = {
   0x10bd: 'MAD68 Pro', 0x1108: 'MAD68 Pro',
   0x10b8: 'MAD68 Light', 0x10b9: 'MAD68 Light', 0x10a7: 'MAD68 R',
   0x1123: 'MAD68 HE V2', 0x1124: 'MAD68 HE V2 RGB', 0x1125: 'MAD68 HE V2 Ultra',
-  0x1144: 'MAD Light 68 HE', 0x1139: 'MAG68',
+  0x1144: 'MAD Light 68 HE',
   0x1136: 'Z68', 0x1137: 'Z68', 0x1138: 'Z68',
   0x10a9: 'FIRE68', 0x10aa: 'FIRE68 Pro', 0x10ab: 'FIRE68 Ultra',
   0x1077: 'FIRE68 Ultra Limited',
@@ -48,16 +48,7 @@ export function boardFor(device: UsbId | null) {
   return device?.vendorId === vendorId ? models.get(device.productId) : undefined;
 }
 
-// Recognition only. The TK68 has a vendor collection but no verified lighting transport.
-const tk68 = { vendorId: 0x0603, productId: 0x0208 };
-export function previewBoard(device: UsbId & { productName?: string }) {
-  if (device.vendorId !== tk68.vendorId || device.productId !== tk68.productId ||
-      (device.productName && !/\bTK[ -]?68\b/i.test(device.productName))) return undefined;
-  return { name: 'Zifriend TK68', layout: '68' };
-}
-
 export function deviceFilters() {
-  const lighting = Array.from(models.values(), ({ vendorId, productId, adapter }) =>
+  return Array.from(models.values(), ({ vendorId, productId, adapter }) =>
     ({ vendorId, productId, usagePage: adapter.usagePage, usage: adapter.usage }));
-  return [...lighting, tk68];
 }

@@ -76,10 +76,24 @@ export default function Timeline() {
         <button type="button" id="addFrame">+ Frame</button>
         <button type="button" id="copyFrame" aria-keyshortcuts="Control+D Meta+D" title="Duplicate selected frames (Ctrl or Cmd + D)">Duplicate</button>
         <button type="button" id="removeFrame">Delete</button>
+        <button type="button" id="timelineHelp" aria-label="Timeline shortcuts" popoverTarget="frameHint">
+          <svg width="17" height="17" viewBox="0 0 20 20" aria-hidden="true" fill="none" stroke="currentColor" strokeWidth="1.5">
+            <circle cx="10" cy="10" r="8" /><path d="M7.5 8a2.5 2.5 0 1 1 4 2l-1.5 1v1M10 13v1.5" />
+          </svg>
+        </button>
         <button type="button" id="moveEarlier" aria-label="Move selected frames earlier" title="Move earlier">←</button>
         <button type="button" id="moveLater" aria-label="Move selected frames later" title="Move later">→</button>
       </div>
-      <p className="note keymap-hint" id="frameHint">Drag the time ruler to preview. Drag frames to reorder. Shift + click selects a range. Ctrl or Cmd + D duplicates it.</p>
+      <div id="frameHint" popover="auto" role="note" aria-label="Timeline shortcuts">
+        <strong>Timeline shortcuts</strong>
+        <dl>
+          <dt>Preview</dt><dd>Drag the time ruler</dd>
+          <dt>Reorder</dt><dd>Drag frames</dd>
+          <dt>Select a range</dt><dd>Shift + click</dd>
+          <dt>Duplicate</dt><dd>Ctrl or Cmd + D</dd>
+          <dt>Undo</dt><dd>Ctrl or Cmd + Z</dd>
+        </dl>
+      </div>
     </section>
   );
 }

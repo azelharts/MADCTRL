@@ -1,4 +1,4 @@
-import { execFileSync } from 'node:child_process';
+import { execFileSync, spawnSync } from 'node:child_process';
 import { readFileSync } from 'node:fs';
 
 const { GITHUB_REPOSITORY: repo, GITHUB_SHA: sha } = process.env;
@@ -44,15 +44,34 @@ const params = { tag_name: tag, target_commitish: sha };
 const generated = api('releases/generate-notes', 'POST', {
   ...params, previous_tag_name: last?.tag_name,
 });
-const handWritten = readFileSync('CHANGELOG.md', 'utf8').split('## ' + tag + '\n')[1]?.split('\n## ')[0].trim();
+function highlights(text) {
+  return text.replaceAll('\r\n', '\n').split('## ' + tag + '\n')[1]?.split('\n## ')[0].trim();
+}
+
+const handWritten = highlights(readFileSync('CHANGELOG.md', 'utf8'));
+function introduction() {
+  if (!draft) return handWritten;
+  const current = draft.body.split(marker)[0].trim().replaceAll('\r\n', '\n');
+  // Refresh untouched changelog notes while preserving edits made on GitHub.
+  if (handWritten && /^[0-9a-f]{40}$/.test(draft.target_commitish)) {
+    const previous = spawnSync('git', ['show', draft.target_commitish + ':CHANGELOG.md'], { encoding: 'utf8' });
+    if (previous.status === 0 && current === highlights(previous.stdout)) return handWritten;
+  }
+  return current;
+}
+
 // GitHub lists merged pull requests. Include direct owner changes even when there were no PRs.
 const range = last ? last.tag_name + '..' + sha : sha;
 const commits = execFileSync('git', ['log', '--no-merges', '-30', '--format=- %s (%h)', range],
   { encoding: 'utf8' }).trim();
-const introduction = draft ? draft.body.split(marker)[0].trim() : handWritten;
-const body = [introduction, marker, generated.body, commits && '### Commits\n\n' + commits]
+const body = [introduction(), marker, generated.body, commits && '### Commits\n\n' + commits]
   .filter(Boolean).join('\n\n');
 const release = api(draft ? 'releases/' + draft.id : 'releases', draft ? 'PATCH' : 'POST', {
   ...params, draft: true, name: draft?.name || 'MADCTRL ' + tag, body,
 });
+if (!release.draft || release.target_commitish !== sha || release.tag_name !== tag) {
+  throw new Error('Unexpected release target. Skipping tray upload.');
+}
+execFileSync('gh', ['release', 'upload', tag, '--repo', repo, '--clobber',
+  'artifacts/windows/MADCTRL-Tray.exe', 'artifacts/windows/MADCTRL-Tray.exe.sha256']);
 console.log('Prepared draft ' + release.tag_name + ' at ' + sha);

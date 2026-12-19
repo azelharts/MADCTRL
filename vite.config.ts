@@ -1,5 +1,5 @@
 import { defineConfig, loadEnv } from 'vite';
-import { readFileSync, writeFileSync } from 'node:fs';
+import { copyFileSync, existsSync, readFileSync, writeFileSync } from 'node:fs';
 import { join } from 'node:path';
 import { strToU8, unzipSync, zipSync } from 'fflate';
 import react from '@vitejs/plugin-react';
@@ -40,14 +40,20 @@ const headers = {
   'Permissions-Policy': 'camera=(), microphone=(), geolocation=(), hid=(self)',
 };
 
-export default defineConfig(({ mode }) => {
+export default defineConfig(({ mode, command }) => {
   const site = loadEnv(mode, process.cwd(), 'MADCTRL_').MADCTRL_STUDIO_URL;
   const url = site ? new URL(site) : null;
   if (url && (url.protocol !== 'https:' || url.href !== url.origin + '/' || !/^[a-z0-9.-]+$/i.test(url.hostname))) {
     throw new Error('MADCTRL_STUDIO_URL must be the HTTPS origin of the production studio.');
   }
+  // The portable executable trusts only its embedded production origin.
+  const tray = join(process.cwd(), 'artifacts/windows/MADCTRL-Tray.exe');
+  const includeTray = command === 'build' && url?.origin === 'https://madctrl.pages.dev' && existsSync(tray);
   return {
-    define: { 'import.meta.env.MADCTRL_STUDIO_URL': JSON.stringify(url?.origin || '') },
+    define: {
+      'import.meta.env.MADCTRL_STUDIO_URL': JSON.stringify(url?.origin || ''),
+      'import.meta.env.MADCTRL_PORTABLE_TRAY': JSON.stringify(includeTray),
+    },
     preview: { headers },
     plugins: [react(), tailwindcss(), {
       name: 'studio-response-policy',
@@ -68,6 +74,7 @@ export default defineConfig(({ mode }) => {
       writeBundle({ dir }) {
         if (!url) return;
         const path = join(dir!, 'background', 'MADCTRL-Background-Daemon.zip');
+        if (includeTray) copyFileSync(tray, join(dir!, 'background', 'MADCTRL-Tray.exe'));
         const files = unzipSync(readFileSync(path));
         files['studio-url.txt'] = strToU8(url.href);
         writeFileSync(path, zipSync(files));
