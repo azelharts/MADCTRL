@@ -4,6 +4,10 @@ dist/
 __pycache__/
 *.py[cod]
 
+# Local Windows release artifacts
+/artifacts/windows/
+/artifacts/windows-dev/
+
 # Local tooling
 .env
 .env.*

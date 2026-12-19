@@ -1,5 +1,9 @@
 import Timeline, { EditorPaneSwitch } from './Timeline';
 import { DepthControl, EditorTools } from './EditorTools';
+import ImagePalette from './ImagePalette';
+import RemoveColour from './RemoveColour';
+import { PALETTE_DEFAULTS } from '../../engine/styleLibrary';
+import { rgbToHex } from '../../engine/colour';
 import Stage from './Stage.tsx';
 
 const sections = [
@@ -98,9 +102,10 @@ export default function LeftColumn() {
           </select>
         </div>
         <div className="palette-actions">
-          <button id="copyPalette" type="button" className="btn btn-quiet btn-small" title="Copy active hex colours">Copy palette</button>
+          <ImagePalette />
+          <button id="copyPalette" type="button" className="btn btn-quiet btn-small" title="Copy active hex colours" aria-label="Copy palette">Copy<span> palette</span></button>
           <button id="pastePalette" type="button" className="btn btn-quiet btn-small" aria-controls="pasteBox" aria-expanded="false">Paste</button>
-          <button id="btnPaletteReset" className="btn btn-quiet btn-small" title="Restore this style's default palette">Style default</button>
+          <button id="btnPaletteReset" className="btn btn-quiet btn-small" title="Restore this style's default palette">Reset<span> palette</span></button>
         </div>
       </div>
     </div>
@@ -114,38 +119,25 @@ export default function LeftColumn() {
       <p role="status" id="pasteMessage" className="note" />
     </div>
     <div className="palette-grid" id="paletteGrid">
-      <div className="pal-item" data-pal={0}>
-        <input id="pal0" type="color" className="native-color-hidden" defaultValue="#ff2d95" aria-label="Palette colour 1" />
-        <button type="button" className="pal-swatch" data-color-target="pal0" aria-label="Edit palette colour 1"><span className="swatch-chip" /></button>
-        <input id="palhex0" className="pal-hex" type="text" defaultValue="#ff2d95" maxLength={7} spellCheck="false" aria-label="Palette colour 1 hex" />
-      </div>
-      <div className="pal-item" data-pal={1}>
-        <input id="pal1" type="color" className="native-color-hidden" defaultValue="#8e5cf7" aria-label="Palette colour 2" />
-        <button type="button" className="pal-swatch" data-color-target="pal1" aria-label="Edit palette colour 2"><span className="swatch-chip" /></button>
-        <input id="palhex1" className="pal-hex" type="text" defaultValue="#8e5cf7" maxLength={7} spellCheck="false" aria-label="Palette colour 2 hex" />
-      </div>
-      <div className="pal-item" data-pal={2}>
-        <input id="pal2" type="color" className="native-color-hidden" defaultValue="#32ade6" aria-label="Palette colour 3" />
-        <button type="button" className="pal-swatch" data-color-target="pal2" aria-label="Edit palette colour 3"><span className="swatch-chip" /></button>
-        <input id="palhex2" className="pal-hex" type="text" defaultValue="#32ade6" maxLength={7} spellCheck="false" aria-label="Palette colour 3 hex" />
-      </div>
-      <div className="pal-item" data-pal={3}>
-        <input id="pal3" type="color" className="native-color-hidden" defaultValue="#22d3ee" aria-label="Palette colour 4" />
-        <button type="button" className="pal-swatch" data-color-target="pal3" aria-label="Edit palette colour 4"><span className="swatch-chip" /></button>
-        <input id="palhex3" className="pal-hex" type="text" defaultValue="#22d3ee" maxLength={7} spellCheck="false" aria-label="Palette colour 4 hex" />
-      </div>
-      <div className="pal-item" data-pal={4}>
-        <input id="pal4" type="color" className="native-color-hidden" defaultValue="#30d158" aria-label="Palette colour 5" />
-        <button type="button" className="pal-swatch" data-color-target="pal4" aria-label="Edit palette colour 5"><span className="swatch-chip" /></button>
-        <input id="palhex4" className="pal-hex" type="text" defaultValue="#30d158" maxLength={7} spellCheck="false" aria-label="Palette colour 5 hex" />
-      </div>
-      <div className="pal-item" data-pal={5}>
-        <input id="pal5" type="color" className="native-color-hidden" defaultValue="#ffd60a" aria-label="Palette colour 6" />
-        <button type="button" className="pal-swatch" data-color-target="pal5" aria-label="Edit palette colour 6"><span className="swatch-chip" /></button>
-        <input id="palhex5" className="pal-hex" type="text" defaultValue="#ffd60a" maxLength={7} spellCheck="false" aria-label="Palette colour 6 hex" />
-      </div>
+      {PALETTE_DEFAULTS.map((rgb, index) => {
+        const id = 'pal' + index;
+        const label = 'Palette colour ' + (index + 1);
+        const hex = rgbToHex(rgb);
+        return (
+          <div key={id} className="pal-item" data-pal={index}>
+            <input id={id} type="color" className="native-color-hidden" defaultValue={hex} aria-label={label} />
+            <button type="button" className="pal-swatch" data-color-target={id} aria-label={'Edit palette colour ' + (index + 1)}>
+              <span className="swatch-chip" />
+            </button>
+            <RemoveColour index={index} />
+            <input id={'palhex' + index} className="pal-hex" type="text" defaultValue={hex} maxLength={7}
+              spellCheck="false" aria-label={label + ' hex'} />
+          </div>
+        );
+      })}
     </div>
-    <p className="note">Colours are saved per style. Rainbow wave uses a fixed spectrum.</p>
+    <span className="sr-only" role="status" id="paletteFeedback" />
+    <p className="note">Colours are saved per style.<span className="fixed-spectrum"> Rainbow wave has a fixed spectrum. Choose Color wave to preview custom colours.</span></p>
   </div>
   <section className="calib-panel hidden" id="settings-calibration">
     <div className="calib-body">

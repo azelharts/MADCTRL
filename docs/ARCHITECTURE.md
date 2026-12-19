@@ -12,7 +12,7 @@ Engine controller (src/engine/index.ts)
   ├── persistence (localStorage, saved presets)
   ├── background daemon HTTP client (127.0.0.1:8765)
   └── preview canvas renderer
-        │ HTTP / locally installed zip
+        │ HTTP / local Windows tray app
         ▼
 Python daemon (background/mad68d.py + render.py)
   ├── Win32 raw HID via ctypes (overlapped I/O)
@@ -44,7 +44,9 @@ A local-only session starts connected playback with Play or a style selection. R
 
 `src/engine/layout.ts` supplies the shared key rows for the studio and Setup drawing. The renderer passes the current RGB frame and brightness to `src/engine/dotField.ts`. A resize observer builds a monochrome pixel grid. Each pixel samples the style at its own coordinates and shares the LED clock. Reactive and painted frames use distance-weighted projection. Fractional radial twists blend across the negative X axis and soften near the moving origin in the dot grid, browser LED renderer and daemon.
 
-The React timeline shell in `Timeline.tsx` separates playback and frame timing controls. `frameGestures.ts` manages pointer capture, seeking, panning, the insertion marker and edge scrolling. A cancelled gesture leaves the project untouched. `timeline.ts` plans index changes before the engine commits a single undo step across all layers and durations. `palette.ts` normalises pasted hex values.
+The React timeline shell in `Timeline.tsx` separates playback and frame timing controls. `frameGestures.ts` manages pointer capture, seeking, panning, the insertion marker and edge scrolling. A cancelled gesture leaves the project untouched. `timeline.ts` plans index changes before the engine commits a single undo step across all layers and durations. `palette.ts` validates both pasted and generated hex values.
+
+`ImagePalette.tsx` keeps file selection, preview and colour refinement inside a native dialog. A short-lived worker checks the file size and dimensions before decoding. It returns a preview up to 960 pixels per side and up to six colours from a 128 × 128 sample. Deleting a preview swatch only changes the pending colours. Applying commits the colours to the current style. In the studio, removing a swatch keeps the other active colours in order and places the removed value in the first inactive slot. Closing discards the preview, terminates pending work and leaves the style untouched. The browser never uploads the file. The swatch popover offers the native EyeDropper API on supported secure origins. It ignores cancelled and stale results.
 
 `src/engine/animator.ts` owns the timeline, per-key editing, undo history and local preview. Play on keyboard explicitly requests the existing device stream via `beginStream('animator')`. Leaving Animator stops its direct loop stream. Entering Animator keeps an existing style stream running independently of the canvas. The loop has its own brightness control. A hidden document suspends local drawing and resumes playback on return unless the user paused it. The HID scheduler carries fractional timer drift forward. Both USB senders support a target up to 90 fps and report actual throughput separately. Run in background checks the `animator-v1` capability before sending a snapshot of flattened frames. Each frame is a 225-byte base64 RGB buffer. Python validates the entire snapshot before changing playback. It uses the loop timing and blend flag without applying library smoothing or sharpness. Keyboard flash does not run loops.
 
@@ -64,7 +66,7 @@ The React timeline shell in `Timeline.tsx` separates playback and frame timing c
 
 ## Protocol summary
 
-The TK68 preview profile filters the chooser by USB ID `0603:0208` and checks the product name when available. No specific vendor collection is required for preview. Recognition never opens a HID handle or sends protocol requests. The selected preview device is kept separate from the writable device. A disconnect stops the stream, cancels pending requests and exposes the reconnect prompt. Previously authorised devices can return without automatic playback. `previewLayouts.ts` projects the 68-key lighting samples onto other layouts by nearest centre. The 75-slot RGB buffer and Animator geometry remain unchanged.
+The WebHID chooser uses the registered MADLIONS product IDs on vendor 0x373B with usage page 0xFF60 and usage 0x61. The controller checks the allowlist again before opening a device, including devices granted to an older version of the site. Local layout previews need no USB permission. A disconnect stops the stream, cancels pending requests and exposes the reconnect prompt. Previously authorised devices can return without automatic playback. `previewLayouts.ts` projects the 68-key lighting samples onto other layouts by nearest centre. The 75-slot RGB buffer and Animator geometry remain unchanged.
 
 Animator loop files may carry a `reaction` object alongside the original frames or layers. The browser and daemon validate the pattern, hex colour, 150 to 1500 ms decay, 5 to 150 percent intensity and 0 to 100 percent base brightness. The engine composites transient pulses after flattening and interpolating the loop. Optional `reaction.triggers` contains unique source slots from the physical layout. Other slots can still receive light from a wave. The daemon must advertise `animator-timing-v1` for selected triggers or per-frame timing. Only the effect configuration is saved. A daemon must advertise `animator-reactive-v1` before receiving such loops.
 
@@ -111,6 +113,10 @@ The build uses `pageInfo` to generate per-route descriptions, canonical URLs, an
 MAD68 LEDs are not colour-balanced from the factory, so the driver applies a default wire-output channel gain of `r=1.0, g=0.60, b=0.70` (OpenMAD documents the expected range as roughly 1.0/0.6/0.7; its eye-tuned 0.23/0.27 turned white pink on V2 Ultra boards) before sending frames. Both the browser engine and `background/mad68d.py` use the same defaults; prefs/config carry `gainsVersion: 3` and legacy neutral `{1,1,1}` and the old `{1,0.23,0.27}` prefs/configs are migrated once to the balanced defaults while explicit calibrated values are preserved.
 
 ## Background handoff restore
+
+The Windows x64 release uses `scripts/package_tray.py` to bundle the Python runtime, tray icon and official origin in one executable. In a frozen build, the startup command uses the permanent EXE path. The daemon binds its loopback port before restoring playback so a second instance leaves the active stream alone.
+
+The default executable accepts only the production studio. A separate `--dev` build embeds a marker at packaging time to allow the two local Vite origins on port 5173. The public release directory excludes this binary. The HTTP status response reports the runtime and development flag without disclosing local paths. The browser checks status before handing off a style or loop, so an unreachable tray leaves the current stream alone.
 
 The typed client in `backgroundClient.ts` validates daemon state, snapshots and trigger depth. Browser requests use the origin in the packaged `studio-url.txt`. With a source checkout and no address file, the daemon recognises local development and preview ports. Studio downloads and release settings are documented in [RELEASE.md](RELEASE.md).
 

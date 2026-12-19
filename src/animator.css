@@ -45,7 +45,7 @@
   position: relative;
   gap: 8px;
   padding: 34px 5px 10px;
-  margin: 10px -5px 0;
+  margin-top: 10px;
   user-select: none;
   touch-action: pan-y pinch-zoom;
   overscroll-behavior-x: contain;
@@ -96,7 +96,13 @@
 #frames button.current { box-shadow: 0 0 0 1px var(--hot); border-color: var(--hot); }
 #frames button span { text-align: right; color: var(--muted); font-size: 10px; }
 #frames button.current span { color: var(--fg); }
-#frames canvas { grid-column: 1/-1; background: #171719; width: 100%; height: 22px; border-radius: 2px; }
+#frames canvas {
+  grid-column: 1/-1; background: #171719; width: 100%;
+  height: clamp(24px, 100cqh - 272px, 44px); border-radius: 3px;
+}
+@container timeline (width > 820px) {
+  #frames button { flex-basis: calc(108px + var(--duration-width, 0px)); }
+}
 #paintKeys button[aria-pressed=true] { box-shadow: inset 0 0 0 2px var(--hot), inset 0 0 0 4px #111; }
 #paintKeys button[aria-pressed=true]::after { content: ""; position: absolute; width: 6px; height: 6px; background: var(--hot); right: 12%; top: 13%; border-radius: 50%; }
 .trigger-tools { margin-top: 12px; flex-wrap: wrap; }
@@ -294,7 +300,8 @@
     container: timeline / size;
     flex: 1;
     padding-bottom: 8px;
-    overflow-y: auto;
+    /* Only the frame strip scrolls horizontally. */
+    overflow: hidden auto;
     scrollbar-width: thin;
     overscroll-behavior: contain;
   }
@@ -308,10 +315,6 @@
   .timeline-options { padding-top: 4px; }
   #frames { margin-top: 3px; padding-bottom: 6px; }
   .frame-actions { margin-top: 6px; }
-  #timeline #frameHint { margin-top: 6px; }
-}
-@container timeline (height < 340px) {
-  #frameHint { display: none; }
 }
 .timing-info { display: flex; flex-wrap: wrap; gap: 6px; }
 
@@ -487,7 +490,27 @@
 .timeline-meta .micro { color: var(--muted); }
 .timeline-meta .micro + .micro { padding-left: 8px; border-left: 1px solid var(--rule-strong); }
 .timeline-meta button { font: 500 14px var(--sans); color: var(--hot); cursor: pointer; margin-left: auto; min-height: 26px; }
-#timeline .keymap-hint { color: var(--muted); margin-top: 14px; font-size: 13px; }
+.frame-actions #timelineHelp {
+  display: grid; place-items: center; background: transparent;
+  min-width: 30px; padding: 0; border-color: transparent; color: var(--muted);
+}
+.frame-actions #timelineHelp:hover { color: var(--hot); }
+#frameHint {
+  background: var(--panel); color: var(--fg); width: min(284px, 100vw - 40px);
+  border: 1px solid var(--rule-strong); border-radius: 9px; padding: 14px;
+  font: 400 14px/1.4 var(--sans); box-shadow: 0 8px 28px #0004; margin: auto;
+}
+#frameHint strong { font-size: 16px; font-weight: 600; }
+#frameHint dl { margin-top: 10px; display: grid; grid-template-columns: auto 1fr; gap: 6px 14px; }
+#frameHint dt { color: var(--muted); }
+#frameHint dd { text-align: right; }
+@supports (position-area: top) {
+  #frameHint { position-area: top; inset: auto; margin: 0 auto 6px; position-try-fallbacks: flip-block; }
+}
+@container timeline (width < 380px) {
+  #timeline .frame-actions { gap: 4px; }
+  #timeline .frame-actions button { padding-inline: 5px; min-width: 26px; }
+}
 #loopLayers { margin-top: 12px; }
 #loopLayers button { flex: 1; background: var(--face); border: 1px solid var(--rule); color: var(--fg); border-radius: 6px; font: 500 13px var(--mono); min-height: 34px; cursor: pointer; }
 #loopLayers button[aria-pressed=true] { color: var(--hot); border-color: currentColor; }

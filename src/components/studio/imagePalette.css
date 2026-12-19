@@ -1,0 +1,70 @@
+#settings-palette:not([data-fixed-spectrum]) .fixed-spectrum { display: none; }
+#btnImagePalette, #btnEyeDropper { display: inline-flex; align-items: center; gap: 7px; }
+#btnImagePalette svg, #btnEyeDropper svg { color: var(--hot); }
+#imagePalette {
+  margin: auto; width: min(548px, 100vw - 28px); max-height: calc(100dvh - 28px);
+  padding: clamp(16px, 3.5vw, 24px); overflow: auto; overscroll-behavior: contain;
+  color: var(--fg); background: var(--panel); border: 1px solid var(--rule-strong);
+  border-radius: 12px; box-shadow: 0 20px 80px #0005; text-align: left;
+}
+#imagePalette::backdrop { background: #08090bd1; }
+#imagePalette #imageTitle { font: 600 24px/1.2 var(--sans); letter-spacing: -.025em; margin: 0; }
+#imagePalette button { cursor: pointer; }
+#imagePalette :focus-visible { outline: 2px solid var(--hot); outline-offset: 3px; }
+#imagePalette .image-note, .image-error, .image-drop span { color: var(--muted); font: 400 14px/1.4 var(--sans); margin-top: 6px; }
+#imagePalette .image-error:not(:empty) { margin-top: 10px; color: var(--hot); }
+#imagePalette .image-error:empty { display: none; }
+.image-field, .image-drop {
+  margin: 18px 0; border-radius: 8px; width: 100%; display: grid; place-items: center;
+  background: var(--bg); border: 1px solid var(--rule);
+}
+.image-drop { min-height: 200px; align-content: center; border: 1px dashed var(--rule-strong); }
+.image-drop svg { color: var(--hot); margin-bottom: 12px; }
+.image-drop:hover { border-color: var(--hot); }
+.image-drop strong { font: 600 18px var(--sans); }
+#imagePalette .image-target { display: block; position: relative; cursor: crosshair; max-width: 100%; }
+.image-target canvas { display: block; max-width: 100%; max-height: min(38dvh, 290px); width: auto; height: auto; }
+.image-target i {
+  position: absolute; display: block; width: 14px; height: 14px; border: 2px solid white;
+  border-radius: 50%; box-shadow: 0 0 0 1px #000, inset 0 0 0 1px #000; transform: translate(-50%, -50%); pointer-events: none;
+}
+.image-swatches { display: grid; gap: 8px; grid-template-columns: repeat(auto-fit, minmax(68px, 1fr)); }
+.pal-item, .image-swatch { position: relative; min-width: 0; }
+.remove-colour {
+  position: absolute; top: 6px; right: 6px; width: 26px; height: 26px;
+  display: grid; place-items: center; border-radius: 5px; cursor: pointer;
+  color: #fff; background: #101113d9; border: 1px solid #fff5;
+}
+.remove-colour:hover, .remove-colour:focus-visible { color: #101113; background: #fff; }
+#paletteGrid[data-single] .remove-colour, .remove-colour:disabled { display: none; }
+@media (hover: hover) and (pointer: fine) {
+  :is(.pal-item, .image-swatch):not(:hover, :focus-within) .remove-colour { opacity: 0; pointer-events: none; }
+}
+@media (prefers-reduced-motion: no-preference) {
+  .remove-colour { transition: opacity .15s, background-color .15s, color .15s; }
+}
+.image-colour {
+  width: 100%;
+  padding: 3px 3px 6px; border-radius: 6px; font: 500 12px var(--mono); color: var(--fg);
+  border: 1px solid var(--rule); text-transform: uppercase;
+}
+.image-colour[aria-pressed=true] { border-color: var(--hot); box-shadow: 0 0 0 1px var(--hot); }
+.image-swatches span { display: block; height: 42px; border-radius: 3px; margin-bottom: 5px; }
+.image-actions { display: flex; flex-wrap: wrap; align-items: center; justify-content: flex-end; gap: 8px; margin-top: 18px; }
+.image-actions button:first-child:nth-last-child(3) { margin-right: auto; }
+#imagePalette .image-actions button { height: 36px; padding: 0 12px; font-size: 14px; }
+#imagePalette .image-actions button:disabled { opacity: .5; cursor: default; }
+#btnEyeDropper { margin-left: auto; color: var(--fg); font: 500 14px var(--sans); padding: 3px 6px; border-radius: 4px; cursor: pointer; }
+#btnEyeDropper[hidden] { display: none; }
+#btnEyeDropper:hover { background: var(--face); }
+@media (max-width: 512px) {
+  .image-swatches:has(> .image-swatch:nth-child(5)) { grid-template-columns: repeat(3, 1fr); }
+  #imagePalette .image-actions button { padding: 0 7px; }
+}
+@media (max-width: 375px) {
+  .image-swatches:has(> .image-swatch:nth-child(4):last-child) { grid-template-columns: repeat(2, 1fr); }
+}
+@media (prefers-reduced-motion: no-preference) {
+  #imagePalette[open] { animation: enter-palette .18s ease-out; }
+  @keyframes enter-palette { from { opacity: 0; transform: translateY(6px) scale(.99); } }
+}

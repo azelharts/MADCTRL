@@ -10,6 +10,7 @@
     "typecheck": "tsc --noEmit && tsc -p tsconfig.qa.json",
     "test": "node --import tsx --test \"tests/unit/*.test.ts\"",
     "test:daemon": "python -m unittest discover -s tests/python -v",
+    "package:tray": "python scripts/package_tray.py",
     "package:daemon": "python scripts/package_daemon.py",
     "test:e2e": "playwright test",
     "verify": "npm run typecheck && npm test && npm run test:daemon && npm run build && npm run test:e2e"

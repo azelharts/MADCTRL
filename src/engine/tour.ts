@@ -20,7 +20,7 @@ const steps: Step[] = [
   { tab: 'styles', target: '.style-filters', placement: 'left', title: 'Find a style',
     body: 'Search by name or collection. Try Vortex for motion or select a reactive effect and type to light the keys.' },
   { tab: 'styles', section: 'palette', target: '.adjustment-nav', placement: 'top', title: 'Tune the lighting',
-    body: 'Adjust brightness and speed in Controls. Open Palette to copy colours. Choose Paste, enter up to six hex colours and press Enter.' },
+    body: 'Adjust brightness and speed in Controls. Open Palette to sample an image or paste up to six hex colours. Click a swatch for the screen eyedropper in supported browsers.' },
   { tab: 'styles', target: '#daemonDock', placement: 'left', title: 'Keep playing after closing the tab',
     body: 'Install the Windows daemon, connect your board and select Run in background below the style list. Stop ends desktop playback.' },
   { tab: 'styles', section: 'device', target: '#settings-device', placement: 'top', title: 'Store lighting on the board',

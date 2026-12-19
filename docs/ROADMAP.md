@@ -25,10 +25,11 @@ Open source MADCTRL as a reliable local lighting tool for MADLIONS keyboards, wi
 - [ ] Move remaining legacy component classes in `src/index.css` to Tailwind utilities where they are not toggled by the engine.
 - [x] Update README, contributing instructions and issue and PR templates for the React studio.
 - [ ] Review the security policy and code of conduct before publication.
-- [ ] Add release workflow, changelog and tag v1.0.0.
+- [x] Prepare draft notes and release assets from verified owner pushes to main.
+- [ ] Publish the first stable release after the deployment and device checks.
 - [x] Deploy [MADCTRL](https://madctrl.pages.dev/) to Cloudflare Pages and use the same origin for Windows playback.
 - [ ] Verify repository license and third-party notices (fonts, GSAP).
-- [ ] Review a future open source release separately. The hosted studio uses a private source repository.
+- [x] Open the source repository to public contributions through staging.
 
 ## Phase 1: platform polish
 
@@ -38,16 +39,18 @@ Open source MADCTRL as a reliable local lighting tool for MADLIONS keyboards, wi
 - [ ] Saved preset import/export JSON.
 - [ ] Redesign keycap preview drawing into pure renderer module with snapshot tests.
 - [ ] Optional PWA install manifest and offline shell.
-- [ ] Improve daemon installer (single executable or signed script) and uninstall path.
+- [x] Package a Windows x64 tray executable with its own runtime and document removal.
+- [ ] Sign the executable and validate upgrades on a clean Windows installation.
+- [x] Extract palettes locally from images and sample screen colours on supported browsers.
 
-## Phase 2: more keyboards and modes
+## Phase 2: MADLIONS models and lighting modes
 
 - [x] Separate current board profiles, HID discovery, RGB report encoding and daemon eligibility in `src/engine/boards.ts`.
-- [x] Add local 61, 68, 84 and 104-key preview drawings, recognise TK68 for preview and support reactive layers on Animator loops.
-- [ ] Check the TK68 browser picker on hardware. Establish whether the board accepts per-key RGB before proposing an output adapter. Keep recognition separate from lighting writes.
+- [x] Add local 61, 68, 84 and 104-key preview drawings and support reactive layers on Animator loops.
+- [x] Limit USB discovery to listed MADLIONS models. Keep other brands out of scope.
 - [ ] Generalise Animator frame storage and the daemon to new LED counts before enabling native editing on larger layouts.
 - [ ] Add per-model adapters for other matrix sizes. Map key geometry, LED order, transport and background support for each model.
-- [ ] Verify the USB identity, lighting protocol and LED order of each candidate MAD60 variant on hardware before enabling writes. Keep device layouts and transport separate for additional brands.
+- [ ] Verify the USB identity, lighting protocol and LED order of each candidate MAD60 variant on hardware before enabling writes.
 - [ ] Multi-device switching UI.
 - [x] Add selected typing triggers, two-colour gradients, per-frame duration and frame copy and paste.
 - [ ] More reactive typing kernels.

@@ -1,17 +1,19 @@
 import type { MouseEvent } from 'react';
 
-export const daemonPath = '/background/MADCTRL-Background-Daemon.zip';
+export const portableTray = import.meta.env.MADCTRL_PORTABLE_TRAY === true;
+export const sourcePath = '/background/MADCTRL-Background-Daemon.zip';
+export const daemonPath = portableTray ? '/background/MADCTRL-Tray.exe' : sourcePath;
 
 /** Static mirrors can share a single build. Stamp their own origin when downloading the tray app. */
 export async function downloadDaemon(event: MouseEvent<HTMLAnchorElement>) {
   const anchor = event.currentTarget;
-  if (event.defaultPrevented || event.ctrlKey || event.metaKey || event.shiftKey || event.altKey) return;
+  if (anchor.getAttribute('href') !== sourcePath || event.defaultPrevented || event.ctrlKey || event.metaKey || event.shiftKey || event.altKey) return;
   event.preventDefault();
   if (anchor.getAttribute('aria-busy') === 'true') return;
   anchor.setAttribute('aria-busy', 'true');
   const link = document.createElement('a');
   link.download = 'MADCTRL-Background-Daemon.zip';
-  link.href = daemonPath;
+  link.href = sourcePath;
   try {
     // Load the template as a lazy asset. This also works when a desktop download
     // manager claims the direct ZIP link before fetch can read its response.

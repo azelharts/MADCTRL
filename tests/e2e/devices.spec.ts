@@ -3,21 +3,26 @@ import { expect, test, openEditor, draft } from './fixtures';
 
 declare global {
   interface Window {
-    mockKeyboard: { reports: number[][]; unplug: () => void };
+    mockKeyboard: {
+      reports: number[][];
+      opens: number;
+      filters: { vendorId?: number; productId?: number }[];
+      unplug: () => void;
+    };
   }
 }
 
-async function grantVirtualDevice(page: Page, type: 'v9' | 'unknown' | 'preview') {
+async function grantVirtualDevice(page: Page, type: 'v9' | 'unknown' | 'unsupported') {
   await page.addInitScript(model => {
     const reports: number[][] = [];
     const bus = new EventTarget();
     const device = Object.assign(new EventTarget(), {
-      vendorId: model === 'preview' ? 0x0603 : 0x373b,
-      productId: model === 'preview' ? 0x0208 : 0x1123,
-      productName: model === 'preview' ? 'TK68' : 'Virtual MAD68',
+      vendorId: model === 'unsupported' ? 0x0603 : 0x373b,
+      productId: model === 'unsupported' ? 0x0208 : 0x1123,
+      productName: model === 'unsupported' ? 'TK68' : 'Virtual MAD68',
       opened: false,
       collections: [{ usagePage: 0xff60, usage: 0x61 }],
-      async open() { this.opened = true; },
+      async open() { window.mockKeyboard.opens++; this.opened = true; },
       async close() { this.opened = false; },
       async sendReport(reportId: number, data: Uint8Array) {
         reports.push([...data]);
@@ -30,10 +35,14 @@ async function grantVirtualDevice(page: Page, type: 'v9' | 'unknown' | 'preview'
     });
     Object.defineProperty(navigator, 'hid', { value: Object.assign(bus, {
       async getDevices() { return [device]; },
-      async requestDevice() { return [device]; },
+      async requestDevice(options: { filters: typeof window.mockKeyboard.filters }) {
+        window.mockKeyboard.filters = options.filters;
+        // Return the untrusted device even if the browser should have filtered it out.
+        return [device];
+      },
     }) });
     window.mockKeyboard = {
-      reports, unplug: () => bus.dispatchEvent(Object.assign(new Event('disconnect'), { device })),
+      reports, opens: 0, filters: [], unplug: () => bus.dispatchEvent(Object.assign(new Event('disconnect'), { device })),
     };
   }, type);
 }
@@ -66,13 +75,23 @@ test('an unsupported protocol stays read-only', async ({ page }) => {
   expect(await page.evaluate(() => window.mockKeyboard.reports.filter(bytes => bytes[0] === 7))).toEqual([]);
 });
 
-test('TK68 preview selects the layout without sending device reports', async ({ page }) => {
-  await grantVirtualDevice(page, 'preview');
+test('a non-MADLIONS device is ignored on startup and rejected by Connect without opening it', async ({ page }) => {
+  await grantVirtualDevice(page, 'unsupported');
   await page.goto('/styles');
-  await expect(page.locator('#brandModel')).toContainText('TK68');
+  await expect(page.locator('#brandModel')).toHaveText('Preview mode');
+  await page.locator('#btnConnect').click();
+  await expect(page.locator('#status')).toContainText('supported MADLIONS keyboard');
   await page.locator('.style-option').nth(2).click();
   await expect(page.locator('#btnSave')).toBeDisabled();
-  expect(await page.evaluate(() => window.mockKeyboard.reports)).toEqual([]);
+  await expect(page.locator('#btnBackground')).toBeDisabled();
+  const info = await page.evaluate(() => {
+    const { filters, opens, reports } = window.mockKeyboard;
+    return { filters, opens, reports };
+  });
+  expect(info.filters.length).toBeGreaterThan(0);
+  expect(info.filters.every(d => d.vendorId === 0x373b && d.productId !== undefined)).toBe(true);
+  expect(info.opens).toBe(0);
+  expect(info.reports).toEqual([]);
 });
 
 test('daemon handoff carries key timings and subsequent edits stay local', async ({ page }) => {

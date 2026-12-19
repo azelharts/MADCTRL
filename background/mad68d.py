@@ -28,6 +28,10 @@ import render
 
 APP_NAME = "MAD68Lighting"
 PORT = 8765
+FROZEN = bool(getattr(sys, "frozen", False))
+DEV_TRAY = FROZEN and Path(__file__).with_name("development.flag").is_file()
+DEV_ORIGINS = frozenset(("http://127.0.0.1:5173", "http://localhost:5173"))
+TRAY_LABEL = "EXE (dev)" if DEV_TRAY else "EXE" if FROZEN else "Python"
 HID_GUID = "{4d1e55b2-f16f-11cf-88cb-001111000030}"
 VENDOR_ID = 0x373B
 PRODUCT_IDS = (0x1123, 0x1124, 0x1125)
@@ -375,6 +379,8 @@ class Daemon:
         with self.lock:
             return {
                 "state": self.state,
+                "runtime": "exe" if FROZEN else "python",
+                "development": DEV_TRAY,
                 "message": self.message,
                 "style": self.style_name,
                 "capabilities": ["animator-v1", "animator-reactive-v1", "animator-timing-v1",
@@ -572,14 +578,17 @@ DAEMON = Daemon()
 # ---------------------------------------------------------------- HTTP API
 
 def studio_origins() -> frozenset[str]:
-    """A packaged download belongs to one studio. Source builds use local Vite."""
+    """Only the separately built developer EXE also accepts Vite on port 5173."""
     if not Path(__file__).with_name("studio-url.txt").exists():
+        if FROZEN:
+            return frozenset()
         return frozenset(
             f"http://{host}:{port}"
             for host in ("127.0.0.1", "localhost") for port in (5173, 5174, 4173)
         )
     try:
-        return frozenset([studio_url().rstrip("/").lower()])
+        origin = studio_url().rstrip("/").lower()
+        return DEV_ORIGINS.union((origin,)) if DEV_TRAY else frozenset((origin,))
     except (OSError, ValueError):
         return frozenset()
 
@@ -682,14 +691,20 @@ def autostart_enabled() -> bool:
         return False
 
 
+def startup_command() -> str:
+    if FROZEN:
+        # sys.executable is the portable app. __file__ is in a temporary directory.
+        return f'"{sys.executable}" --tray'
+    pyw = Path(sys.executable).with_name("pythonw.exe")
+    exe = pyw if pyw.exists() else Path(sys.executable)
+    return f'"{exe}" "{Path(__file__).resolve()}" --tray'
+
+
 def set_autostart(enabled: bool):
     import winreg
     with winreg.OpenKey(winreg.HKEY_CURRENT_USER, AUTOSTART_KEY, 0, winreg.KEY_SET_VALUE) as k:
         if enabled:
-            pyw = Path(sys.executable).with_name("pythonw.exe")
-            exe = str(pyw if pyw.exists() else Path(sys.executable))
-            cmd = f'"{exe}" "{Path(__file__).resolve()}" --tray'
-            winreg.SetValueEx(k, AUTOSTART_NAME, 0, winreg.REG_SZ, cmd)
+            winreg.SetValueEx(k, AUTOSTART_NAME, 0, winreg.REG_SZ, startup_command())
         else:
             try:
                 winreg.DeleteValue(k, AUTOSTART_NAME)
@@ -765,7 +780,7 @@ def run_tray():
     def status_text(item):
         st = DAEMON.status()
         name = st.get("style") or "Idle"
-        return f"MADCTRL: {name}"
+        return f"MADCTRL {TRAY_LABEL} · {name}"
 
     def on_stop(icon, item):
         DAEMON.stop(True)
@@ -775,6 +790,12 @@ def run_tray():
             webbrowser.open(studio_url())
         except Exception as e:
             log(f"open page failed: {e}")
+
+    def on_licenses(icon, item):
+        try:
+            os.startfile(Path(__file__).with_name("licenses.txt"))
+        except OSError as e:
+            log(f"open licenses failed: {e}")
 
     def on_autostart(icon, item):
         enabled = not autostart_enabled()
@@ -791,12 +812,13 @@ def run_tray():
     icon = pystray.Icon(
         "madctrl",
         make_icon(),
-        "MADCTRL Lighting Daemon",
+        f"MADCTRL Lighting · {TRAY_LABEL}",
         menu=pystray.Menu(
             pystray.MenuItem(status_text, None, enabled=False),
             pystray.MenuItem("Stop background lighting", on_stop),
             pystray.MenuItem("Open lighting studio", on_open),
             pystray.MenuItem("Start with Windows", on_autostart, checked=lambda item: autostart_enabled()),
+            pystray.MenuItem("Licenses", on_licenses, visible=FROZEN),
             pystray.MenuItem("Quit daemon", on_quit),
         ),
     )
@@ -805,18 +827,35 @@ def run_tray():
 
 def main():
     args = set(sys.argv[1:])
-    log("daemon starting")
-    DAEMON.start_worker()
-    if "--no-restore" not in args:
-        DAEMON._load_state()
+    if "--check" in args:
+        # Offline diagnostic for packaged builds. Never bind the port or start a worker.
+        import pystray
+        from PIL import Image
+        with Image.open(Path(__file__).with_name("tray.png")) as icon:
+            icon.verify()
+        if not pystray.Icon or studio_url().rstrip("/").lower() not in studio_origins():
+            raise SystemExit(1)
+        if FROZEN:
+            if not Path(__file__).with_name("licenses.txt").is_file() or not studio_url().startswith("https://"):
+                raise SystemExit(1)
+            if startup_command() != f'"{sys.executable}" --tray':
+                raise SystemExit(1)
+        return
+    log(f"daemon starting ({TRAY_LABEL})")
     try:
         server = ThreadingHTTPServer(("127.0.0.1", PORT), ApiHandler)
         server.daemon_threads = True
-        threading.Thread(target=server.serve_forever, name="mad68-http", daemon=True).start()
     except OSError as e:
         log(f"HTTP port {PORT} unavailable: {e}")
-        print(f"Another daemon instance may already be running on port {PORT}: {e}")
+        if FROZEN and "--headless" not in args and "--tray" not in args:
+            ctypes.windll.user32.MessageBoxW(None,
+                f"Port {PORT} is in use. Check the system tray and quit the previous MADCTRL app before updating.",
+                "MADCTRL", 0x40)
         return
+    DAEMON.start_worker()
+    if "--no-restore" not in args:
+        DAEMON._load_state()
+    threading.Thread(target=server.serve_forever, name="mad68-http", daemon=True).start()
     if "--no-autostart" not in args:
         try:
             ensure_default_autostart()

@@ -45,6 +45,8 @@ export function parseStatus(data: unknown, keys: Key[], library: Library) {
   const text = (value: unknown) => typeof value === 'string' ? value.slice(0, 160) : '';
   return {
     state: data.state, style: text(data.style), message: text(data.message),
+    runtime: data.runtime === 'exe' || data.runtime === 'python' ? data.runtime : null,
+    development: data.runtime === 'exe' && data.development === true,
     fps: inRange(data.fps, 0, 240) ? data.fps : undefined,
     capabilities: Array.isArray(data.capabilities) ?
       data.capabilities.filter((v): v is string => typeof v === 'string') : [],

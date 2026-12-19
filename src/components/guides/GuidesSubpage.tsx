@@ -1,4 +1,4 @@
-import { daemonPath, downloadDaemon } from '../../daemonDownload';
+import { daemonPath, downloadDaemon, portableTray, sourcePath } from '../../daemonDownload';
 import GuideDrawing from './GuideDrawing';
 
 export default function GuidesSubpage() {
@@ -24,7 +24,7 @@ export default function GuidesSubpage() {
     <section className="doc-section">
       <h2>Connect over USB</h2>
       <p>Try 60%, 65%, 75% and full-size layouts in local preview. The preview selector changes the drawing only. Animator uses the 68-key layout. Connecting a recognised keyboard selects its profile.</p>
-      <p>The Zifriend TK68 supports preview only. Choose it in the USB dialog to see its 68-key layout and test effects locally. MADCTRL cannot send RGB to it. A keyboard unplugged during playback returns the studio to local preview.</p>
+      <p>The browser chooser lists supported MADLIONS keyboards only. Unplugging a keyboard during playback returns the studio to local preview.</p>
       <div className="doc-grid">
         <div className="doc-card">
           <h3>What you need</h3>
@@ -46,7 +46,7 @@ export default function GuidesSubpage() {
         <li>Drag the ruler to preview a frame. If the frames extend past the visible strip, turn on <strong>Pan</strong> to scroll. Drag selected frames to reorder them or use the arrow buttons. Ctrl or Cmd + D duplicates the selection. Set <strong>Duration</strong> above the ruler from 50 to 1000 ms in steps of 10.</li>
         <li>To animate a press, choose <strong>+ Key track</strong> and press or click A. Paint a few frames on any keys. Repeat with S. Choose <strong>Test keys</strong> and type A and S together to see both tracks over the main loop. Press Esc to return to editing.</li>
         <li>The main loop has up to 96 frames and four layers. Key tracks share another 96 frames. Each plays once per press. Black reveals the main loop. Turn on <strong>Typing preset</strong> for other keys.</li>
-        <li>In <strong>Palette</strong>, choose <strong>Paste</strong>, paste one to six hex colours separated by commas or spaces, then press Enter.</li>
+        <li>Choose <strong>Color wave</strong>, then open <strong>Palette</strong>. Paste up to six hex colours or choose <strong>From image</strong>. Select a swatch and click the preview to refine it, then choose <strong>Apply palette</strong>. Choose the × on a swatch to remove it. The last colour stays. To sample your screen, open a palette swatch and choose <strong>Eyedropper</strong> where available.</li>
         <li>Opening Animator keeps your current style playing on the device. <strong>Play on keyboard</strong> replaces it with the loop. Leaving Animator stops this stream. The editor saves one local draft. Use Save preset for your collection or Export JSON to keep a file.</li>
       </ul>
     </section>
@@ -66,18 +66,30 @@ export default function GuidesSubpage() {
     <section className="doc-section">
       <h2>Install the Windows tray app</h2>
       <ol>
-        <li><a href={daemonPath} onClick={downloadDaemon} download>Download the daemon zip</a> and extract it to a permanent folder. Keep <code>studio-url.txt</code> beside the launcher so the tray opens and accepts browser requests from this studio. Download a fresh ZIP if the site address changes.</li>
-        <li>Install <strong>Python 3.11 or later</strong>, open a terminal in that folder and run <code>python -m pip install -r requirements.txt</code>.</li>
-        <li>Double-click <code>start-daemon.vbs</code>. A MADCTRL tray icon appears next to the clock.</li>
-        <li><strong>Start with Windows is enabled by default</strong> on first launch; toggle it any time from the tray icon menu. Your last sent style also resumes at login.</li>
+        {portableTray ? <>
+          <li><a href={daemonPath} download>Download MADCTRL-Tray.exe</a> for Windows x64. Save it in a permanent folder. The app includes Python.</li>
+          <li>This build is unsigned. Compare its SHA-256 with the checksum on <a href="https://github.com/azelharts/MADCTRL/releases" target="_blank" rel="noopener noreferrer">GitHub Releases</a>.</li>
+          <li>Quit any older tray app, then double-click <code>MADCTRL-Tray.exe</code>. Look for the MADCTRL icon next to the clock.</li>
+        </> : <>
+          <li><a href={sourcePath} onClick={downloadDaemon} download>Download the daemon ZIP</a> and extract it to a permanent folder. Keep <code>studio-url.txt</code> beside the launcher so the tray opens and accepts requests from this studio.</li>
+          <li>Install <strong>Python 3.11 or later</strong>, open a terminal in that folder and run <code>python -m pip install -r requirements.txt</code>.</li>
+          <li>Double-click <code>start-daemon.vbs</code>. A MADCTRL tray icon appears next to the clock.</li>
+        </>}
+        <li><strong>Start with Windows is enabled by default</strong> on first launch. You can turn it off in the tray menu. Your last sent style also resumes at login.</li>
         <li>From Style library or Animator, press <strong>Run in background</strong>. The status shows the measured FPS and target. The local API is <code>http://127.0.0.1:8765/status</code>.</li>
       </ol>
+      {portableTray && <p>Prefer to run the source? <a href={sourcePath} onClick={downloadDaemon} download>Download the Python source ZIP</a> and follow the included README.</p>}
     </section>
     <section className="doc-section doc-faq">
       <h2>Common questions</h2>
       <details open>
         <summary>Why does my custom animation stop after I close the browser?</summary>
-        <p>Play on keyboard uses the open tab. For playback after closing it, use Run in background with the latest Windows daemon on MAD68 HE V2, RGB or Ultra. Exit the old tray app, extract the new download and start it from the new folder.</p>
+        <p>Play on keyboard uses the open tab. For playback after closing it, use Run in background with the latest Windows daemon on MAD68 HE V2, RGB or Ultra. Quit the old tray app before starting the new version.</p>
+      </details>
+      <details>
+        <summary>Which tray app is running?</summary>
+        <p>Look above <strong>Run in background</strong>. EXE is the Windows release, EXE (dev) is the developer build and Python is the source version. Idle means the tray is ready for a style. Older versions may only show Tray.</p>
+        <p>If the tray is unavailable, choose <strong>Open lighting studio</strong> in its menu. The release EXE accepts the official site. For a local site, use its own source ZIP or a developer build. Quit the current tray before switching versions.</p>
       </details>
       <details>
         <summary>Why does a light touch trigger a colour?</summary>
@@ -89,7 +101,7 @@ export default function GuidesSubpage() {
       </details>
       <details>
         <summary>Which keyboards are supported?</summary>
-        <p>MAD68 HE V2, MAD68 HE V2 RGB, MAD68 HE V2 Ultra and other 5×15 DuckBread-family boards such as MAD68 HE/Pro/Light, MAD Light 68 HE, MAG68, Z68, FIRE68 and NANO68. The board name is detected from the USB product ID. MAD60 models and keyboards with other LED layouts are currently unsupported.</p>
+        <p>MADCTRL supports selected 68-key MADLIONS models with lighting protocol v9. Background playback is available for MAD68 HE V2, V2 RGB and V2 Ultra. MAD60 and other layouts are preview only.</p>
       </details>
       <details>
         <summary>Does MADCTRL flash firmware or change performance settings?</summary>
@@ -127,7 +139,7 @@ export default function GuidesSubpage() {
         </div>
         <div className="doc-card">
           <h2>Browser storage</h2>
-          <p>Your theme, presets, style settings and Animator draft are saved in your browser's <code>localStorage</code> so the app remembers them between visits. After importing a GIF, a copy of the previous draft lets you restore it. The original GIF stays on your computer. Clearing site data removes local drafts and preferences.</p>
+          <p>Your theme, presets, style settings and Animator draft are saved in your browser's <code>localStorage</code> so the app remembers them between visits. After importing a GIF, a copy of the previous draft lets you restore it. The original GIF and palette images stay on your computer. When you use Eyedropper, the browser shares only the colour you select. Clearing site data removes local drafts and preferences.</p>
         </div>
         <div className="doc-card">
           <h2>Background daemon</h2>

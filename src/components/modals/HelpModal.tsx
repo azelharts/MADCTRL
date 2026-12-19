@@ -1,3 +1,5 @@
+import { portableTray } from '../../daemonDownload';
+
 export default function HelpModal() {
   return (
     <>
@@ -11,13 +13,24 @@ export default function HelpModal() {
     <div id="faqPane" className="modal-pane active">
       <details open><summary>How do I install and set up the background daemon?</summary>
         <ol>
-          <li>Press <strong>Download daemon</strong> in the header, on the same site you plan to use. Keep the included studio-url.txt in the extracted folder.</li>
-          <li>Unzip it somewhere permanent and open a terminal there.</li>
-          <li>Use Python 3.11 or later to run <code>python -m pip install -r requirements.txt</code>.</li>
-          <li>Double-click <code>start-daemon.vbs</code> — the tray icon appears.</li>
-          <li>MADCTRL enables <strong>Start with Windows</strong> by default; you can toggle it from the tray icon menu.</li>
+          {portableTray ? <>
+            <li>Choose <strong>Download tray app</strong> in the header and keep the EXE in a permanent folder on Windows x64.</li>
+            <li>Quit the previous version, then double-click <code>MADCTRL-Tray.exe</code>. You don’t need to install Python.</li>
+          </> : <>
+            <li>Choose <strong>Download daemon</strong> on the same site you plan to use. Extract the ZIP to a permanent folder and keep <code>studio-url.txt</code> beside the launcher.</li>
+            <li>Open a terminal there and use Python 3.11 or later to run <code>python -m pip install -r requirements.txt</code>.</li>
+            <li>Double-click <code>start-daemon.vbs</code>. Look for the MADCTRL icon next to the clock.</li>
+          </>}
+          <li>MADCTRL enables <strong>Start with Windows</strong> by default. You can turn it off in the tray menu.</li>
           <li>Pick a style or an Animator loop and press <strong>Run in background</strong>.</li>
         </ol>
+      </details>
+      <details><summary>How do I remove a palette colour?</summary>
+        <p>Hover over a swatch or focus it and choose ×. On a touch screen the button stays visible. In Palette, you can also press Delete or Backspace on a focused swatch. Keep at least one colour. Increase <strong>Colours</strong> by one to restore the most recent removal.</p>
+      </details>
+      <details><summary>Can I sample colours from a picture or my screen?</summary>
+        <p>Try <strong>Color wave</strong> with <strong>Palette → From image</strong>. Choose a PNG, JPEG or WebP up to 16 MB, 40 megapixels and 12,000 pixels per side. Pick a swatch and click the picture to change that colour before applying. The image stays on your device.</p>
+        <p>Open a palette swatch and choose <strong>Eyedropper</strong> to pick a colour from your screen. If your browser lacks this control, enter a hex value or sample the image preview.</p>
       </details>
       <details><summary>What happens to my loop when I import a GIF?</summary>
         <p>Import GIF converts a local animation into up to 96 editable frames. Remove GIF restores your previous draft. Supported files are up to 32 MB, 96 seconds, 2048 pixels per side, 480 source frames and 80 million pixels across all frames.</p>
@@ -25,8 +38,8 @@ export default function HelpModal() {
       <details><summary>Why can the FPS be lower than my target?</summary>
         <p>The target is a requested rate. USB transfer time and computer load affect the result. The preview also depends on display refresh rate. Older daemon versions stop at 60 fps. Exit the tray app and start the updated download to use higher rates.</p>
       </details>
-      <details><summary>Why does my Zifriend TK68 say Preview only?</summary>
-        <p>MADCTRL recognises the 68-key layout. RGB control requires a lighting protocol specific to the board. You can still try styles, edit loops and test typing in the browser.</p>
+      <details><summary>Why is my keyboard missing from the chooser?</summary>
+        <p>Only supported MADLIONS keyboards appear. You can try different layouts, create animations and export JSON without connecting a keyboard.</p>
       </details>
       <details><summary>How do I make an animation react to typing?</summary>
         <p>In Animator choose <strong>+ Key track</strong> and press a key. Paint its timeline, then choose <strong>Test keys</strong>. Each press plays that track once. Try multiple keys together. Press Esc to return to editing. Turn on <strong>Typing preset</strong> to cover other keys.</p>

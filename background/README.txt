@@ -9,7 +9,9 @@ the depth needed to light a key (2.0 mm by default). It never changes the
 keyboard's actuation settings or saves a history of presses. Use Run in
 background again after adjusting this value or editing an animation.
 
-Requirements: Python 3.11+ on Windows.
+This source ZIP needs Python 3.11 or later on Windows. The separate
+MADCTRL-Tray.exe for Windows x64 includes its own runtime. Quit the
+previous daemon before launching a new version.
 
 Setup
 1. Extract this folder somewhere permanent.
@@ -26,6 +28,11 @@ Setup
    If you move to another site, quit the tray app and download a fresh ZIP
    from the new studio. For local development without studio-url.txt,
    use 127.0.0.1 or localhost over HTTP on port 5173, 5174 or 4173.
+
+Only one tray can listen on port 8765 at a time. Check the runtime above
+Run in background or open http://127.0.0.1:8765/status. The source version
+shows Python. The Windows release shows EXE. The developer EXE also accepts
+http://127.0.0.1:5173 and http://localhost:5173.
 
 The daemon listens on http://127.0.0.1:8765 and only sends volatile lighting
 commands to the keyboard. It never flashes firmware or modifies performance,

@@ -9,7 +9,8 @@
   <a href="#keyboard-support">Keyboard support</a> &nbsp;·&nbsp;
   <a href="#animator">Animator</a> &nbsp;·&nbsp;
   <a href="#windows-playback">Windows playback</a> &nbsp;·&nbsp;
-  <a href="CHANGELOG.md">Release notes</a> &nbsp;·&nbsp;
+  <a href="https://github.com/azelharts/MADCTRL/releases">Releases</a> &nbsp;·&nbsp;
+  <a href="CHANGELOG.md">Changelog</a> &nbsp;·&nbsp;
   <a href="CONTRIBUTING.md">Contribute</a>
 </p>
 
@@ -24,19 +25,22 @@
 Open [MADCTRL](https://madctrl.pages.dev/) in desktop Chrome or Edge. You can try the editor without a keyboard, an account or any downloads. To run the studio locally, see [Development](#development).
 
 1. Pick one of 346 styles in **Style library**. For a reactive style, type with the studio focused.
-2. Open **Palette** to paste up to six hex colours. Choose **Save preset** to keep a style or editable animation in this browser.
+2. Try **Color wave** and open **Palette**. Paste hex values, choose **From image** or open a swatch to use **Eyedropper** in supported browsers. Choose **Save preset** to keep a style or editable animation in this browser.
 3. To light a supported keyboard, close other keyboard software, plug it in over USB and choose **Connect keyboard**. Select your board in the browser prompt.
+
+**From image** samples up to six colours locally from a PNG, JPEG or WebP (16 MB, 40 megapixels and 12,000 pixels per side). Select a swatch and click the image to replace that colour. You can also focus the image, move with the arrow keys and press Enter. Choose **Apply palette** to keep your changes. Rainbow wave has a fixed spectrum.
+
+Remove a colour with the × on its swatch, including in the image preview. In **Palette**, you can also focus a swatch and press `Delete` or `Backspace`. Keep at least one colour. Increase **Colours** by one to bring back the last colour you removed.
 
 ## Keyboard support
 
 | Keyboard or layout | Studio preview | USB lighting | Windows playback |
 | --- | :---: | :---: | :---: |
 | MAD68 HE V2, V2 RGB, V2 Ultra | Yes | Yes | Yes |
-| Other [listed 68-key models](src/engine/boards.ts) with protocol v9 | Yes | Yes | No |
-| Zifriend TK68 | Yes | No | No |
+| Other [listed MADLIONS 68-key models](src/engine/boards.ts) with protocol v9 | Yes | Yes | No |
 | 61, 68, 84 and 104-key layout previews | Yes | No | No |
 
-USB output requires a recognised device ID and the DuckBread 5 × 15 lighting protocol v9. Changing the preview layout only changes the drawing. Animator uses the 68-key layout.
+The USB chooser lists supported MADLIONS models only. Output requires a recognised device ID and the DuckBread 5 × 15 lighting protocol v9. Changing the preview layout only changes the drawing. Animator uses the 68-key layout.
 
 MADCTRL only writes lighting data. It leaves firmware, key mappings and actuation settings alone. For built-in lighting effects, stop background playback, disconnect in MADCTRL and use the [official driver](https://hub.fgg.com.cn/).
 
@@ -51,7 +55,7 @@ MADCTRL only writes lighting data. It leaves firmware, key mappings and actuatio
 
 ## Animator
 
-Hover over a tool to the left of the timeline or focus it with the keyboard to see what it does. Press `Esc` to dismiss the tip. On small screens, the tools sit below the keyboard. Switch between **Timeline** and **Project settings** to arrange frames or change colours, tracks and templates.
+Hover over a tool to the left of the timeline or focus it with the keyboard to see what it does. Press `Esc` to dismiss the tip. Choose **?** beside the frame actions for timeline shortcuts. On small screens, the tools sit below the keyboard. Switch between **Timeline** and **Project settings** to arrange frames or change colours, tracks and templates.
 
 Start with one of six templates, scrolling text or a local GIF. The editor samples a GIF into up to 96 frames. **Remove GIF** restores your previous draft.
 
@@ -85,16 +89,26 @@ On macOS, use `Cmd` in place of `Ctrl`.
 
 ## Windows playback
 
-For a [supported V2 board](#keyboard-support), install Python 3.11 or later on Windows.
+To keep a [supported V2 board](#keyboard-support) playing after you close the browser, use the Windows x64 tray app. It includes its own Python runtime.
 
-1. Choose **Download daemon** in the studio. Extract the ZIP to a permanent folder. Keep `studio-url.txt` beside the launcher so the tray app recognises the site.
-2. Open a terminal in that folder and run `python -m pip install -r requirements.txt`.
-3. Double-click `start-daemon.vbs`. The tray menu lets you turn off **Start with Windows**, which defaults to on.
-4. Choose **Run in background** in Style library or Animator. You can now close the browser. Reopening the studio leaves playback in place.
+1. Save `MADCTRL-Tray.exe` from **Download tray app** in the official studio or the assets of a [published release](https://github.com/azelharts/MADCTRL/releases) to a permanent folder. The build is unsigned. Check its SHA-256 against the release checksum before opening it.
+2. Quit any older daemon from its tray menu. Double-click the EXE and look for the MADCTRL icon next to the clock. **Start with Windows** defaults to on. You can turn it off in the tray menu. Choose **Licenses** there for the bundled notices.
+3. In Style library or Animator, choose **Run in background**. Check the style and frame rate beside the button. Reopening the studio leaves playback in place.
+
+Check the status above **Run in background** for the active tray type and playback state. If the tray is unavailable, choose **Open lighting studio** from its menu. Only one tray can use the local port. The production EXE accepts the official site. For local Vite, use the source ZIP or the [developer build](docs/RELEASE.md#developer-tray).
+
+To remove the app, turn off **Start with Windows**, quit from the tray menu and delete the EXE. Your local settings remain in `%APPDATA%\MAD68Lighting`.
+
+<details>
+<summary>Run from the source ZIP for a local or self-hosted studio</summary>
+
+Install Python 3.11 or later on Windows. Choose **Download daemon** on that site and extract the ZIP to a permanent folder. Keep `studio-url.txt` beside the launcher. In the extracted folder, run `python -m pip install -r requirements.txt`, then double-click `start-daemon.vbs`. The official EXE trusts only the official site.
+
+</details>
 
 **Does a light touch trigger an effect?** The focused studio follows registered keystrokes. Outside the studio, lighting follows key travel. Raise **Background trigger** from its 2.0 mm default to require a deeper press, then send the style or loop again.
 
-The tray app listens on `127.0.0.1:8765` and keeps its state in `%APPDATA%\MAD68Lighting`. The studio processes GIFs, presets and key activity locally. See the [tray setup notes](background/README.txt) and [security policy](SECURITY.md).
+The tray app listens on `127.0.0.1:8765` and keeps its state in `%APPDATA%\MAD68Lighting`. The studio processes images, GIFs, presets and key activity locally. See the [tray setup notes](background/README.txt) and [security policy](SECURITY.md).
 
 ## Development
 

@@ -2,7 +2,7 @@ import assert from 'node:assert/strict';
 import { readFileSync } from 'node:fs';
 import test from 'node:test';
 import { unzipSync } from 'fflate';
-import { boardFor, deviceFilters, duckBread68, previewBoard } from '../../src/engine/boards';
+import { boardFor, deviceFilters, duckBread68 } from '../../src/engine/boards';
 import { createOutputBlend } from '../../src/engine/outputBlend';
 import { SIZE } from '../../src/engine/loops';
 import { pages, readRoute } from '../../src/routes';
@@ -17,14 +17,20 @@ test('all public routes accept the static hosting forms and legacy bookmarks', (
   assert.equal(readRoute('/styles/nested'), null);
 });
 
-test('boards are opt-in, TK68 only offers local preview', () => {
-  const preview = { vendorId: 0x0603, productId: 0x0208, productName: 'Zifriend TK68' };
-  assert.equal(boardFor(preview), undefined);
-  assert.equal(previewBoard(preview)?.name, 'Zifriend TK68');
-  assert.equal(previewBoard({ ...preview, productName: 'Other' }), undefined);
-  assert.equal(boardFor({ vendorId: 0x373b, productId: 0x1123 })?.background, true);
+test('the chooser only lists supported MADLIONS lighting interfaces', () => {
+  const filters = deviceFilters();
+  assert.ok(filters.length > 0);
+  for (const device of filters) {
+    assert.equal(device.vendorId, 0x373b);
+    assert.equal(device.usagePage, 0xff60);
+    assert.equal(device.usage, 0x61);
+    assert.equal(boardFor(device)?.adapter, duckBread68);
+  }
+  assert.equal(boardFor({ vendorId: 0x0603, productId: 0x0208 }), undefined);
+  assert.equal(boardFor({ vendorId: 0x0603, productId: 0x1123 }), undefined);
   assert.equal(boardFor({ vendorId: 0x373b, productId: 0xff00 }), undefined);
-  assert.equal(deviceFilters().filter(d => boardFor(d)?.background).length, 3);
+  assert.deepEqual(filters.filter(d => boardFor(d)?.background).map(d => d.productId).sort(),
+    [0x1123, 0x1124, 0x1125]);
 });
 
 test('lighting adapter preserves every RGB byte across nine 32-byte reports', () => {
